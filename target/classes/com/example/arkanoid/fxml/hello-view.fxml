@@ -198,7 +198,7 @@
                     </effect>
                 </Label>
 
-                <Rectangle fx:id="paddle" arcHeight="10.0" arcWidth="10.0" fill="linear-gradient(to right, #3498db, #2980b9)" height="12.0" layoutX="210.0" layoutY="650.0" stroke="#2c3e50" strokeWidth="2.0" width="100.0">
+                <Rectangle fx:id="paddle" arcHeight="10.0" arcWidth="10.0" fill="linear-gradient(to right, #3498db, #2980b9)" height="14.0" layoutX="216.0" layoutY="650.0" stroke="#2c3e50" strokeWidth="2.0" width="88.0">
                     <effect>
                         <DropShadow color="#000000" radius="5.0" />
                     </effect>
