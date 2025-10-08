@@ -175,42 +175,27 @@
                     <font>
                         <Font size="16.0" />
                     </font>
-                    <effect>
-                        <DropShadow color="#000000" radius="3.0" />
-                    </effect>
                 </Label>
 
                 <Label fx:id="livesLabel" layoutX="420.0" layoutY="10.0" style="-fx-font-weight: bold;" text="LIVES: 3" textFill="#ff6b6b">
                     <font>
                         <Font size="16.0" />
                     </font>
-                    <effect>
-                        <DropShadow color="#000000" radius="3.0" />
-                    </effect>
                 </Label>
 
                 <Label fx:id="levelLabel" layoutX="218.0" layoutY="10.0" prefHeight="25.0" prefWidth="68.0" style="-fx-font-weight: bold;" text="LEVEL: 1" textFill="#3498db">
                     <font>
                         <Font size="16.0" />
                     </font>
-                    <effect>
-                        <DropShadow color="#000000" radius="3.0" />
-                    </effect>
                 </Label>
 
                 <Rectangle fx:id="paddle" arcHeight="10.0" arcWidth="10.0" fill="linear-gradient(to right, #3498db, #2980b9)" height="14.0" layoutX="216.0" layoutY="650.0" stroke="#2c3e50" strokeWidth="2.0" width="88.0">
-                    <effect>
-                        <DropShadow color="#000000" radius="5.0" />
-                    </effect>
                 </Rectangle>
 
                 <Circle fx:id="ball" fill="radial-gradient(center 50% 50%, radius 50%, #ff6b6b, #c0392b)" layoutX="260.0" layoutY="640.0" radius="6.0" stroke="#2c3e50" strokeWidth="1.5">
-                    <effect>
-                        <DropShadow color="#000000" radius="3.0" />
-                    </effect>
                 </Circle>
 
-                <GridPane fx:id="brickGrid" hgap="2.0" layoutX="10.0" layoutY="50.0" prefHeight="262.0" prefWidth="500.0" vgap="2.0">
+                <GridPane fx:id="brickGrid" hgap="2.0" layoutX="10.0" layoutY="50.0" prefHeight="258.0" prefWidth="500.0" vgap="2.0">
                     <columnConstraints>
                         <ColumnConstraints prefWidth="40" />
                         <ColumnConstraints prefWidth="40" />
