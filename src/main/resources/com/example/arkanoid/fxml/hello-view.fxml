@@ -16,10 +16,10 @@
 <?import javafx.scene.shape.Rectangle?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane prefHeight="700.0" prefWidth="520.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.arkanoid.HelloController">
+<AnchorPane prefHeight="1380.0" prefWidth="500.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.arkanoid.HelloController" >
     <children>
         <!-- Menu Scene -->
-        <AnchorPane fx:id="menuScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="true">
+        <AnchorPane fx:id="menuScene" prefHeight="1380.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="true">
             <children>
                 <Label layoutX="110.0" layoutY="80.0" prefHeight="120.0" prefWidth="300.0" text="ARKANOID" textAlignment="CENTER">
                     <font>
@@ -60,7 +60,7 @@
         </AnchorPane>
 
         <!-- Help Scene -->
-        <AnchorPane fx:id="helpScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
+        <AnchorPane fx:id="helpScene" prefHeight="800.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
             <children>
                 <Label layoutX="164.0" layoutY="50.0" prefHeight="37.0" prefWidth="213.0" text="HOW TO PLAY" textFill="WHITE">
                     <font>
@@ -136,7 +136,7 @@
 
         <!-- Scores Scene -->
         <!-- Scores Scene -->
-        <AnchorPane fx:id="scoresScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
+        <AnchorPane fx:id="scoresScene" prefHeight="800.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
             <children>
                 <Label layoutX="173.0" layoutY="50.0" prefHeight="37.0" prefWidth="206.0" text="HIGH SCORES" textFill="WHITE">
                     <font>
@@ -164,9 +164,9 @@
         </AnchorPane>
 
         <!-- Playing Scene -->
-        <AnchorPane fx:id="playingScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: #1a1a2e;" visible="false">
+        <AnchorPane fx:id="playingScene" prefHeight="800.0" prefWidth="520.0" style="-fx-background-color: #1a1a2e;" visible="false">
             <children>
-                <Canvas fx:id="gameCanvas" height="700.0" width="520.0" />
+                <Canvas fx:id="gameCanvas" height="800.0" width="520.0" />
 
                 <!-- Game Info Panel -->
                 <Rectangle arcHeight="0.0" arcWidth="0.0" fill="rgba(0,0,0,0.7)" height="40.0" layoutX="0.0" layoutY="0.0" width="520.0" />
@@ -231,7 +231,7 @@
         </AnchorPane>
 
         <!-- Game Over Scene -->
-        <AnchorPane fx:id="gameOverScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
+        <AnchorPane fx:id="gameOverScene" prefHeight="800.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
             <children>
                 <Rectangle arcHeight="30.0" arcWidth="30.0" fill="rgba(0,0,0,0.8)" height="350.0" layoutX="85.0" layoutY="150.0" stroke="#e74c3c" strokeWidth="3.0" width="350.0">
                     <effect>
@@ -273,7 +273,7 @@
         </AnchorPane>
 
         <!-- Enter Score Scene -->
-        <AnchorPane fx:id="enterScoreScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
+        <AnchorPane fx:id="enterScoreScene" prefHeight="800.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
             <children>
                 <Rectangle arcHeight="30.0" arcWidth="30.0" fill="rgba(0,0,0,0.8)" height="300.0" layoutX="85.0" layoutY="150.0" stroke="#27ae60" strokeWidth="3.0" width="350.0">
                     <effect>
