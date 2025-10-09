@@ -147,7 +147,7 @@
                     </effect>
                 </Label>
 
-                <Rectangle arcHeight="20.0" arcWidth="20.0" fill="rgba(255,255,255,0.1)" height="400.0" layoutX="110.0" layoutY="400.0" stroke="#3498db" strokeWidth="2.0" width="300.0">
+                <Rectangle arcHeight="20.0" arcWidth="20.0" fill="rgba(255,255,255,0.1)" height="400.0" layoutX="110.0" layoutY="100.0" stroke="#3498db" strokeWidth="2.0" width="300.0">
                     <effect>
                         <DropShadow color="#000000" radius="10.0" />
                     </effect>
