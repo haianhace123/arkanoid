@@ -1,9 +1,4 @@
-//
-// Source code recreated from a .class file by IntelliJ IDEA
-// (powered by FernFlower decompiler)
-//
-
-package com.example.arkanoid;
+package com.example.arkanoid1;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
