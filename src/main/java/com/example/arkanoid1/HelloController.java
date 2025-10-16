@@ -70,6 +70,8 @@ public class HelloController {
     private TextField nameTextField;
     @FXML
     private Button confirmButton;
+    private double playerHealth = 100;
+    private long lastDamageTime = 0;
     private GraphicsContext gc;
     private double ballDX = (double)0.0F;
     private double ballDY = (double)0.0F;
@@ -94,6 +96,10 @@ public class HelloController {
     private final double BALL_SPEED = (double)10.0F;
     private final double SCENE_WIDTH = (double)520.0F;
     private final double SCENE_HEIGHT = (double)700.0F;
+    private Boss boss;
+    private ArrayList<Bomb> bombs = new ArrayList<>();
+    private final String BOSS_IMAGE_PATH = "file:src/main/resources/com.example.arkanoid1/image/boss.gif";
+
 
     @FXML
     public void initialize() {
@@ -102,6 +108,7 @@ public class HelloController {
         this.paddleY = this.paddle.getLayoutY();
         this.playingScene.setOnMouseMoved(this::movePaddleMouse);
         this.playingScene.setOnMouseClicked(this::releaseBall);
+        this.playingScene.setOnMouseDragged(this::movePaddleMouse);
         this.playingScene.setFocusTraversable(false);
         this.livesLabel.setText("Shields: " + this.lives);
         this.scoreLabel.setText("Score: " + this.score);
@@ -288,7 +295,15 @@ public class HelloController {
         } else if (stage == 6) {
             String[][] level6 = new String[][]{{"empty", "empty", "empty", "empty", "silver", "silver", "silver", "silver", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "silver", "red", "red", "red", "red", "silver", "empty", "empty", "empty"}, {"empty", "empty", "silver", "red", "orange", "orange", "orange", "orange", "red", "silver", "empty", "empty"}, {"empty", "silver", "red", "orange", "yellow", "yellow", "yellow", "yellow", "orange", "red", "silver", "empty"}, {"silver", "red", "orange", "yellow", "green", "green", "green", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "blue", "blue", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "blue", "blue", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "green", "green", "green", "yellow", "orange", "red", "silver"}, {"empty", "silver", "red", "orange", "yellow", "yellow", "yellow", "yellow", "orange", "red", "silver", "empty"}, {"empty", "empty", "silver", "red", "orange", "orange", "orange", "orange", "red", "silver", "empty", "empty"}, {"empty", "empty", "empty", "silver", "red", "red", "red", "red", "silver", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "silver", "silver", "silver", "silver", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "silver", "pink", "pink", "pink", "pink", "silver", "empty", "empty", "empty"}, {"empty", "empty", "silver", "pink", "black", "black", "black", "black", "pink", "silver", "empty", "empty"}, {"empty", "silver", "pink", "black", "black", "black", "black", "black", "black", "pink", "silver", "empty"}};
             this.createBricksFromPattern(level6, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 7){
+            String[][] level7 = new String[][]{{"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"}, {"red","red","red","empty","red","red","red","red","empty","red","red","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","red","red","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","red","empty","empty","red"}, {"red","red","red","empty","red","empty","empty","empty","red","red","empty","red"}};
+            this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
+            }
+        else if (stage == 10) {
+
         }
+
+
         this.updateBrickGrid();
     }
 
@@ -436,6 +451,8 @@ public class HelloController {
             ballY = gameBall.y;
             if (gameBall.isRemoved) {
                 --this.lives;
+                playerHealth -= 33;
+                lastDamageTime = System.currentTimeMillis();
                 this.livesLabel.setText("Shields: " + this.lives);
                 if (this.lives <= 0) {
                     this.gameOver = true;
@@ -471,6 +488,45 @@ public class HelloController {
 
             this.lastStarTime = currentTime;
         }
+        if (round == 10 && boss != null) {
+            boss.update(SCENE_WIDTH);
+
+            long now = System.nanoTime();
+            if (boss.shouldDropBomb(now)) {
+                bombs.add(new Bomb(boss.x + boss.width / 2, boss.y + boss.height));
+            }
+
+            for (int i = bombs.size() - 1; i >= 0; i--) {
+                Bomb b = bombs.get(i);
+                b.update();
+
+                if (b.y + b.radius >= paddleY &&
+                        b.x >= paddleX &&
+                        b.x <= paddleX + paddle.getWidth()) {
+                    lives--;
+                    livesLabel.setText("Shields: " + lives);
+                    bombs.remove(i);
+                    continue;
+                }
+
+                if (b.exploded) bombs.remove(i);
+            }
+
+
+            if (ballX >= boss.x && ballX <= boss.x + boss.width &&
+                    ballY <= boss.y + boss.height && ballY >= boss.y) {
+                boss.takeDamage(1);
+                ballDY = -ballDY;
+            }
+
+            if (boss.health <= 0) {
+                boss = null;
+                bombs.clear();
+                round++;
+                generateWalls(round);
+            }
+        }
+
 
         boolean allDestroyed = true;
 
@@ -530,6 +586,14 @@ public class HelloController {
         for(ExplosionEffect explosion : this.explosionEffects) {
             explosion.draw(this.gc);
         }
+        renderHealthOverlay();
+        if (round == 10 && boss != null) {
+            boss.draw(gc);
+            for (Bomb b : bombs) {
+                b.draw(gc);
+            }
+        }
+
 
     }
 
@@ -688,4 +752,52 @@ public class HelloController {
         }
 
     }
+    @FXML
+    private void onButtonHover(MouseEvent event) {
+        Button button = (Button) event.getSource();
+        if (button.getStyle().contains("#27ae60")) { // PLAY
+            button.setStyle("-fx-background-color: #2ecc71; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        } else if (button.getStyle().contains("#3498db")) { // HELP
+            button.setStyle("-fx-background-color: #5dade2; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        } else if (button.getStyle().contains("#9b59b6")) { // SCORES
+            button.setStyle("-fx-background-color: #af7ac5; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        }
+        button.setScaleX(1.08);
+        button.setScaleY(1.08);
+    }
+
+    @FXML
+    private void onButtonExit(MouseEvent event) {
+        Button button = (Button) event.getSource();
+        if (button.getId().equals("playButton")) {
+            button.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        } else if (button.getId().equals("helpButton")) {
+            button.setStyle("-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        } else if (button.getId().equals("scoresButton")) {
+            button.setStyle("-fx-background-color: #9b59b6; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        }
+        button.setScaleX(1.0);
+        button.setScaleY(1.0);
+    }
+    private void renderHealthOverlay() {
+        if (playerHealth >= 60) return; // Không hiển thị overlay nếu máu >= 60
+
+        double blink = Math.abs(Math.sin((System.currentTimeMillis() - lastDamageTime) / 500.0));
+        double alpha;
+
+        if (playerHealth < 60 && playerHealth >= 30) {
+            alpha =  0.2 * blink; // cảnh báo
+        } else {
+            alpha = 0.6;
+        }
+
+        gc.setGlobalAlpha(alpha);
+        gc.setFill(Color.RED);
+        gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+        gc.setGlobalAlpha(1.0); // reset lại alpha
+    }
+
+
+
+
 }
