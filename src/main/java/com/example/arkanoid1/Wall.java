@@ -4,8 +4,8 @@ import java.util.HashMap;
 import javafx.scene.paint.Color;
 
 public class Wall {
-    public final double width = (double)40.0F;
-    public final double height = (double)20.0F;
+    public final double width = 40.0;
+    public final double height = 20.0;
     public double x;
     public double y;
     public String wallType;
@@ -15,7 +15,6 @@ public class Wall {
     public boolean isExploding;
     public int explosionFrame;
     private static HashMap<String, Color> colorMap = new HashMap();
-    private static HashMap<String, String> spriteMap = new HashMap();
 
     public Wall(double x, double y, String wallType, int roundNumber) {
         this.x = x;
@@ -40,18 +39,15 @@ public class Wall {
             this.scoreValue = 50 * roundNumber;
             this.health = 2;
         } else if (wallType.equals("black")) {
-            this.scoreValue = 30;
+            this.scoreValue = 100 * roundNumber;
+            this.health = 3; 
         }
 
         this.isRemoved = false;
     }
 
     public Color getColor() {
-        return (Color)colorMap.getOrDefault(this.wallType.toLowerCase(), Color.WHITE);
-    }
-
-    public String getShipDescription() {
-        return (String)spriteMap.getOrDefault(this.wallType.toLowerCase(), "Tàu Địch");
+        return colorMap.getOrDefault(this.wallType.toLowerCase(), Color.WHITE);
     }
 
     public void startExplosion() {
@@ -66,7 +62,6 @@ public class Wall {
                 this.isRemoved = true;
             }
         }
-
     }
 
     public double getX() {
@@ -78,11 +73,11 @@ public class Wall {
     }
 
     public double getWidth() {
-        return (double)40.0F;
+        return 40.0;
     }
 
     public double getHeight() {
-        return (double)20.0F;
+        return 20.0;
     }
 
     static {
