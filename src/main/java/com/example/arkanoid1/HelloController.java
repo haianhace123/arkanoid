@@ -22,6 +22,12 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import org.jetbrains.annotations.NotNull;
+import javafx.scene.effect.GaussianBlur;
+import javafx.scene.effect.ColorAdjust;
+
 
 public class HelloController {
     @FXML
@@ -70,11 +76,113 @@ public class HelloController {
     private TextField nameTextField;
     @FXML
     private Button confirmButton;
-    private double playerHealth = 100;
+    @FXML
+    private Button pauseButton;
+    @FXML
+    private AnchorPane pauseMenu;
+    @FXML
+    private Button resumeButton;
+    @FXML
+    private Button pauseQuitButton;
+    @FXML
+    private ImageView pauseIcon;
+    @FXML
+    private Label levelTransitionLabel;
+    private boolean isTransitioning = false;
+    private boolean isPaused = false;
+
+
+    @FXML
+    private void pauseGame() {
+        if (gameLoop != null && !isPaused) {
+            gameLoop.stop();
+            isPaused = true;
+            pauseMenu.setVisible(true);
+            GaussianBlur blur = new GaussianBlur(10);
+            ColorAdjust darken = new ColorAdjust();
+            darken.setBrightness(-0.3);
+            blur.setInput(darken);
+            gameCanvas.setEffect(blur);
+        }
+    }
+
+    @FXML
+    private void resumeGame() {
+        if (gameLoop != null && isPaused) {
+            gameLoop.start();
+            isPaused = false;
+            pauseMenu.setVisible(false);
+            gameCanvas.setEffect(null);
+        }
+    }
+    @FXML
+    private void backToMainMenu() {
+        pauseMenu.setVisible(false);
+        playingScene.setVisible(false);
+        menuScene.setVisible(true);
+        isPaused = false;
+        if (gameLoop != null) gameLoop.stop();
+        gameCanvas.setOpacity(1.0);
+    }
+    @FXML
+    private ImageView thunderEffect;
+
+    private void showThunderEffect(Runnable afterEffect) {
+        try {
+            thunderEffect.setImage(new Image(getClass().getResource(
+                    "/com/example/arkanoid1/images/thunder.gif").toExternalForm()));
+        } catch (Exception e) {
+            System.out.println("Không tìm thấy thunder.gif");
+            afterEffect.run();
+            return;
+        }
+
+        thunderEffect.setVisible(true);
+        thunderEffect.setOpacity(0);
+
+        levelTransitionLabel.setText("LEVEL " + this.round);
+        levelTransitionLabel.setVisible(true);
+        levelTransitionLabel.setOpacity(0);
+
+        javafx.animation.FadeTransition fadeInThunder = new javafx.animation.FadeTransition(javafx.util.Duration.millis(200), thunderEffect);
+        fadeInThunder.setFromValue(0);
+        fadeInThunder.setToValue(1);
+
+        javafx.animation.FadeTransition fadeOutThunder = new javafx.animation.FadeTransition(javafx.util.Duration.millis(400), thunderEffect);
+        fadeOutThunder.setFromValue(1);
+        fadeOutThunder.setToValue(0);
+        fadeOutThunder.setDelay(javafx.util.Duration.millis(300));
+
+        javafx.animation.FadeTransition fadeInText = new javafx.animation.FadeTransition(javafx.util.Duration.millis(200), levelTransitionLabel);
+        fadeInText.setFromValue(0);
+        fadeInText.setToValue(1);
+
+        javafx.animation.FadeTransition fadeOutText = new javafx.animation.FadeTransition(javafx.util.Duration.millis(400), levelTransitionLabel);
+        fadeOutText.setFromValue(1);
+        fadeOutText.setToValue(0);
+        fadeOutText.setDelay(javafx.util.Duration.millis(300));
+
+        fadeInThunder.setOnFinished(e -> {
+            fadeInText.play();
+            fadeOutThunder.play();
+            fadeOutText.play();
+        });
+
+        fadeOutThunder.setOnFinished(e -> {
+            thunderEffect.setVisible(false);
+            levelTransitionLabel.setVisible(false);
+            if (afterEffect != null) afterEffect.run();
+        });
+
+        fadeInThunder.play();
+    }
+
+
+
     private long lastDamageTime = 0;
     private GraphicsContext gc;
-    private double ballDX = (double)0.0F;
-    private double ballDY = (double)0.0F;
+    private double ballDX = (double) 0.0F;
+    private double ballDY = (double) 0.0F;
     private double paddleX;
     private double paddleY;
     private int score = 0;
@@ -93,12 +201,10 @@ public class HelloController {
     private ArrayList<ExplosionEffect> explosionEffects = new ArrayList();
     private ArrayList<StarParticle> starParticles = new ArrayList();
     private long lastStarTime = 0L;
-    private final double BALL_SPEED = (double)10.0F;
-    private final double SCENE_WIDTH = (double)520.0F;
-    private final double SCENE_HEIGHT = (double)700.0F;
-    private Boss boss;
-    private ArrayList<Bomb> bombs = new ArrayList<>();
-    private final String BOSS_IMAGE_PATH = "file:src/main/resources/com.example.arkanoid1/image/boss.gif";
+    private final double BALL_SPEED = (double) 10.0F;
+    private final double SCENE_WIDTH = (double) 520.0F;
+    private final double SCENE_HEIGHT = (double) 700.0F;
+    private ArrayList<Item> itemList = new ArrayList<>();
 
 
     @FXML
@@ -118,11 +224,32 @@ public class HelloController {
         this.enterScoreScene.setVisible(false);
         this.loadScores();
         this.initializeStarParticles();
+
+        Image bgImage = new Image(Objects.requireNonNull(
+                getClass().getResource("/com/example/arkanoid1/images/menuBackground.gif")).toExternalForm()
+        );
+        ImageView bgView = new ImageView(bgImage);
+        bgView.fitWidthProperty().bind(menuScene.widthProperty());
+        bgView.fitHeightProperty().bind(menuScene.heightProperty());
+        bgView.setPreserveRatio(false);
+        bgView.setOpacity(0.9);
+        menuScene.getChildren().add(0, bgView);
+        try {
+            Image pauseImg = new Image(getClass().getResource("/com/example/arkanoid1/images/pause.png").toExternalForm());
+            pauseIcon.setImage(pauseImg);
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải ảnh pause.jpg: " + e.getMessage());
+        }
+
     }
 
     @FXML
     private void playButtonAction() {
         this.startGame();
+        showThunderEffect(() -> {
+            menuScene.setVisible(false);
+            playingScene.setVisible(true);
+        });
     }
 
     @FXML
@@ -176,8 +303,8 @@ public class HelloController {
     private void initializeStarParticles() {
         this.starParticles.clear();
 
-        for(int i = 0; i < 100; ++i) {
-            this.starParticles.add(new StarParticle((double)520.0F, (double)700.0F));
+        for (int i = 0; i < 100; ++i) {
+            this.starParticles.add(new StarParticle((double) 520.0F, (double) 700.0F));
         }
 
     }
@@ -194,14 +321,16 @@ public class HelloController {
         this.lives = 3;
         this.scoreLabel.setText("Score: " + this.score);
         this.livesLabel.setText("Shields: " + this.lives);
-        this.paddle.setLayoutX((double)210.0F);
-        this.paddleX = (double)210.0F;
+        this.paddle.setLayoutX((double) 210.0F);
+        this.paddleX = (double) 210.0F;
         this.ship = new Ship(this.paddleX, this.paddleY, "small", 5);
         this.ballReleased = false;
-        this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double)2.0F);
-        this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double)10.0F);
+        this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double) 2.0F);
+        this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double) 10.0F);
         this.brickList.clear();
         this.explosionEffects.clear();
+        this.itemList.clear();
+        this.itemList.clear();
         this.generateWalls(this.round);
         this.menuScene.setVisible(false);
         this.helpScene.setVisible(false);
@@ -211,6 +340,8 @@ public class HelloController {
         this.enterScoreScene.setVisible(false);
         this.restartButton.setDisable(true);
         this.quitButton.setDisable(true);
+        pauseMenu.setVisible(false);
+        isPaused = false;
         this.startGameLoop();
         this.playingScene.requestFocus();
     }
@@ -236,7 +367,7 @@ public class HelloController {
     private void showScores() {
         this.scoresVBox.getChildren().clear();
 
-        for(Score s : this.scoreList) {
+        for (Score s : this.scoreList) {
             Label label = new Label(s.getDisplayString());
             label.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
             this.scoresVBox.getChildren().add(label);
@@ -273,12 +404,13 @@ public class HelloController {
 
     private void generateWalls(int stage) {
         this.brickList.clear();
-        double wallWidth = (double)40.0F;
-        double wallHeight = (double)20.0F;
-        double startX = (double)10.0F;
-        double startY = (double)50.0F;
+        double wallWidth = (double) 40.0F;
+        double wallHeight = (double) 20.0F;
+        double startX = (double) 10.0F;
+        double startY = (double) 50.0F;
+
         if (stage == 1) {
-            String[][] level1 = new String[][]{{"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}, {"empty", "empty", "pink", "pink", "empty", "empty", "empty", "empty", "pink", "pink", "empty", "empty"}, {"empty", "pink", "red", "red", "pink", "empty", "empty", "pink", "red", "red", "pink", "empty"}, {"pink", "red", "red", "red", "red", "pink", "pink", "red", "red", "red", "red", "pink"}, {"pink", "red", "red", "red", "red", "red", "red", "red", "red", "red", "red", "pink"}, {"empty", "pink", "red", "red", "red", "red", "red", "red", "red", "red", "pink", "empty"}, {"empty", "empty", "pink", "red", "red", "red", "red", "red", "red", "pink", "empty", "empty"}, {"empty", "empty", "empty", "pink", "red", "red", "red", "red", "pink", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "pink", "red", "red", "pink", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "empty", "pink", "pink", "empty", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}, {"empty", "blue", "blue", "empty", "green", "green", "empty", "yellow", "yellow", "empty", "orange", "orange"}};
+            String[][] level1 = new String[][]{{"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}, {"empty", "empty", "pink", "pink", "empty", "empty", "empty", "empty", "pink", "rainbow", "empty", "empty"}, {"empty", "pink", "red", "red", "pink", "empty", "empty", "rainbow", "red", "red", "pink", "empty"}, {"pink", "red", "red", "red", "red", "pink", "pink", "red", "red", "red", "red", "pink"}, {"pink", "red", "red", "red", "red", "red", "red", "red", "red", "red", "red", "pink"}, {"empty", "pink", "red", "red", "red", "red", "red", "red", "red", "red", "pink", "empty"}, {"empty", "empty", "pink", "red", "red", "red", "red", "rainbow", "red", "pink", "empty", "empty"}, {"empty", "empty", "empty", "pink", "red", "red", "red", "red", "pink", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "pink", "red", "red", "pink", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "empty", "pink", "pink", "empty", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}, {"empty", "blue", "blue", "empty", "green", "green", "empty", "yellow", "yellow", "empty", "orange", "rainbow"}};
             this.createBricksFromPattern(level1, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 2) {
             String[][] level2 = new String[][]{{"empty", "empty", "empty", "red", "red", "red", "red", "red", "red", "empty", "empty", "empty"}, {"empty", "empty", "red", "orange", "orange", "orange", "orange", "orange", "orange", "red", "empty", "empty"}, {"empty", "red", "orange", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "orange", "red", "empty"}, {"red", "orange", "yellow", "green", "green", "green", "green", "green", "green", "yellow", "orange", "red"}, {"red", "orange", "yellow", "green", "blue", "blue", "blue", "blue", "green", "yellow", "orange", "red"}, {"red", "orange", "yellow", "green", "blue", "pink", "pink", "blue", "green", "yellow", "orange", "red"}, {"red", "orange", "yellow", "green", "blue", "pink", "pink", "blue", "green", "yellow", "orange", "red"}, {"red", "orange", "yellow", "green", "blue", "blue", "blue", "blue", "green", "yellow", "orange", "red"}, {"red", "orange", "yellow", "green", "green", "green", "green", "green", "green", "yellow", "orange", "red"}, {"empty", "red", "orange", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "orange", "red", "empty"}, {"empty", "empty", "red", "orange", "orange", "orange", "orange", "orange", "orange", "red", "empty", "empty"}, {"empty", "empty", "empty", "red", "red", "red", "red", "red", "red", "empty", "empty", "empty"}};
@@ -295,12 +427,9 @@ public class HelloController {
         } else if (stage == 6) {
             String[][] level6 = new String[][]{{"empty", "empty", "empty", "empty", "silver", "silver", "silver", "silver", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "silver", "red", "red", "red", "red", "silver", "empty", "empty", "empty"}, {"empty", "empty", "silver", "red", "orange", "orange", "orange", "orange", "red", "silver", "empty", "empty"}, {"empty", "silver", "red", "orange", "yellow", "yellow", "yellow", "yellow", "orange", "red", "silver", "empty"}, {"silver", "red", "orange", "yellow", "green", "green", "green", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "blue", "blue", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "blue", "blue", "green", "yellow", "orange", "red", "silver"}, {"silver", "red", "orange", "yellow", "green", "green", "green", "green", "yellow", "orange", "red", "silver"}, {"empty", "silver", "red", "orange", "yellow", "yellow", "yellow", "yellow", "orange", "red", "silver", "empty"}, {"empty", "empty", "silver", "red", "orange", "orange", "orange", "orange", "red", "silver", "empty", "empty"}, {"empty", "empty", "empty", "silver", "red", "red", "red", "red", "silver", "empty", "empty", "empty"}, {"empty", "empty", "empty", "empty", "silver", "silver", "silver", "silver", "empty", "empty", "empty", "empty"}, {"empty", "empty", "empty", "silver", "pink", "pink", "pink", "pink", "silver", "empty", "empty", "empty"}, {"empty", "empty", "silver", "pink", "black", "black", "black", "black", "pink", "silver", "empty", "empty"}, {"empty", "silver", "pink", "black", "black", "black", "black", "black", "black", "pink", "silver", "empty"}};
             this.createBricksFromPattern(level6, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 7){
-            String[][] level7 = new String[][]{{"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"}, {"red","red","red","empty","red","red","red","red","empty","red","red","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","red","red","red","empty","empty","empty","red"}, {"red","empty","empty","empty","red","empty","empty","red","red","empty","empty","red"}, {"red","red","red","empty","red","empty","empty","empty","red","red","empty","red"}};
+        } else if (stage == 7) {
+            String[][] level7 = new String[][]{{"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}, {"red", "red", "red", "empty", "red", "red", "red", "red", "empty", "red", "red", "red"}, {"red", "empty", "empty", "empty", "red", "empty", "empty", "red", "empty", "empty", "empty", "red"}, {"red", "empty", "empty", "empty", "red", "empty", "empty", "red", "empty", "empty", "empty", "red"}, {"red", "empty", "empty", "empty", "red", "empty", "empty", "red", "empty", "empty", "empty", "red"}, {"red", "empty", "empty", "empty", "red", "red", "red", "red", "empty", "empty", "empty", "red"}, {"red", "empty", "empty", "empty", "red", "empty", "empty", "red", "red", "empty", "empty", "red"}, {"red", "red", "red", "empty", "red", "empty", "empty", "empty", "red", "red", "empty", "red"}};
             this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
-            }
-        else if (stage == 10) {
-
         }
 
 
@@ -308,10 +437,10 @@ public class HelloController {
     }
 
     private void createBricksFromPattern(String[][] pattern, double startX, double startY, double wallWidth, double wallHeight, int stage) {
-        for(int row = 0; row < pattern.length; ++row) {
-            for(int col = 0; col < pattern[row].length; ++col) {
+        for (int row = 0; row < pattern.length; ++row) {
+            for (int col = 0; col < pattern[row].length; ++col) {
                 if (!pattern[row][col].equals("empty")) {
-                    this.brickList.add(new Wall(startX + (double)col * (wallWidth + (double)2.0F), startY + (double)row * (wallHeight + (double)2.0F), pattern[row][col], stage));
+                    this.brickList.add(new Wall(startX + (double) col * (wallWidth + (double) 2.0F), startY + (double) row * (wallHeight + (double) 2.0F), pattern[row][col], stage));
                 }
             }
         }
@@ -322,21 +451,21 @@ public class HelloController {
         this.brickGrid.getChildren().clear();
         Wall[][] gridMap = new Wall[16][13];
 
-        for(Wall wall : this.brickList) {
+        for (Wall wall : this.brickList) {
             if (!wall.isRemoved) {
-                int col = (int)Math.round((wall.x - (double)10.0F) / (double)42.0F);
-                int row = (int)Math.round((wall.y - (double)50.0F) / (double)22.0F);
+                int col = (int) Math.round((wall.x - (double) 10.0F) / (double) 42.0F);
+                int row = (int) Math.round((wall.y - (double) 50.0F) / (double) 22.0F);
                 if (col >= 0 && col < 13 && row >= 0 && row < 16) {
                     gridMap[row][col] = wall;
                 }
             }
         }
 
-        for(int row = 0; row < 16; ++row) {
-            for(int col = 0; col < 13; ++col) {
+        for (int row = 0; row < 16; ++row) {
+            for (int col = 0; col < 13; ++col) {
                 Wall wall = gridMap[row][col];
                 if (wall != null && !wall.isRemoved) {
-                    Rectangle rect = new Rectangle((double)40.0F, (double)20.0F);
+                    Rectangle rect = new Rectangle((double) 40.0F, (double) 20.0F);
                     if (wall.wallType.equals("silver")) {
                         rect.setFill(Color.SILVER);
                         rect.setStroke(Color.DARKGRAY);
@@ -348,10 +477,10 @@ public class HelloController {
                         rect.setStroke(Color.BLACK);
                     }
 
-                    rect.setStrokeWidth((double)1.0F);
+                    rect.setStrokeWidth((double) 1.0F);
                     this.brickGrid.add(rect, col, row);
                 } else {
-                    Rectangle rect = new Rectangle((double)40.0F, (double)20.0F);
+                    Rectangle rect = new Rectangle((double) 40.0F, (double) 20.0F);
                     rect.setFill(Color.TRANSPARENT);
                     rect.setStroke(Color.TRANSPARENT);
                     this.brickGrid.add(rect, col, row);
@@ -362,33 +491,33 @@ public class HelloController {
     }
 
     private void movePaddleMouse(MouseEvent event) {
-        if (this.gameRunning && !this.gameOver) {
+        if (this.gameRunning && !this.gameOver && !this.isPaused) {
             double mouseX = event.getX();
-            this.paddleX = mouseX - this.paddle.getWidth() / (double)2.0F;
-            if (this.paddleX < (double)0.0F) {
-                this.paddleX = (double)0.0F;
+            this.paddleX = mouseX - this.paddle.getWidth() / (double) 2.0F;
+            if (this.paddleX < (double) 0.0F) {
+                this.paddleX = (double) 0.0F;
             }
 
-            if (this.paddleX > (double)520.0F - this.paddle.getWidth()) {
-                this.paddleX = (double)520.0F - this.paddle.getWidth();
+            if (this.paddleX > (double) 520.0F - this.paddle.getWidth()) {
+                this.paddleX = (double) 520.0F - this.paddle.getWidth();
             }
 
             this.paddle.setLayoutX(this.paddleX);
             this.ship.x = this.paddleX;
             if (!this.ballReleased) {
-                this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double)2.0F);
-                this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double)10.0F);
+                this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double) 2.0F);
+                this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double) 10.0F);
             }
         }
 
     }
 
     private void releaseBall(MouseEvent event) {
-        if (this.gameRunning && !this.gameOver && !this.ballReleased) {
+        if (this.gameRunning && !this.gameOver && !this.ballReleased && !this.isPaused) {
             this.ballReleased = true;
-            double angle = Math.toRadians((double)45.0F);
-            this.ballDX = (double)10.0F * Math.cos(angle);
-            this.ballDY = (double)-10.0F * Math.sin(angle);
+            double angle = Math.toRadians((double) 45.0F);
+            this.ballDX = (double) 10.0F * Math.cos(angle);
+            this.ballDY = (double) -10.0F * Math.sin(angle);
         }
 
     }
@@ -397,8 +526,8 @@ public class HelloController {
         double ballX = this.ball.getLayoutX();
         double ballY = this.ball.getLayoutY();
         if (!this.ballReleased) {
-            ballX = this.paddleX + this.paddle.getWidth() / (double)2.0F;
-            ballY = this.paddleY - this.ball.getRadius() - (double)10.0F;
+            ballX = this.paddleX + this.paddle.getWidth() / (double) 2.0F;
+            ballY = this.paddleY - this.ball.getRadius() - (double) 10.0F;
             this.ball.setLayoutX(ballX);
             this.ball.setLayoutY(ballY);
         } else {
@@ -406,11 +535,11 @@ public class HelloController {
             gameBall.update();
             Rect paddleRect = new Rect(this.paddleX, this.paddleY, this.paddle.getWidth(), this.paddle.getHeight());
             gameBall.checkCollisionWithShip(paddleRect);
-            gameBall.checkCollisionWithBoundaries((double)0.0F, (double)520.0F, (double)0.0F, (double)700.0F);
+            gameBall.checkCollisionWithBoundaries((double) 0.0F, (double) 520.0F, (double) 0.0F, (double) 700.0F);
             boolean brickHit = false;
 
-            for(int i = this.brickList.size() - 1; i >= 0; --i) {
-                Wall wall = (Wall)this.brickList.get(i);
+            for (int i = this.brickList.size() - 1; i >= 0; --i) {
+                Wall wall = (Wall) this.brickList.get(i);
                 if (!wall.isRemoved && !wall.isExploding) {
                     boolean wasRemoved = wall.isRemoved;
                     gameBall.checkCollisionWithWall(wall);
@@ -421,10 +550,27 @@ public class HelloController {
                         ArrayList var10000 = this.explosionEffects;
                         double var10003 = wall.x;
                         Objects.requireNonNull(wall);
-                        var10003 += (double)40.0F / (double)2.0F;
+                        var10003 += (double) 40.0F / (double) 2.0F;
                         double var10004 = wall.y;
                         Objects.requireNonNull(wall);
-                        var10000.add(new ExplosionEffect(var10003, var10004 + (double)20.0F / (double)2.0F));
+                        var10000.add(new ExplosionEffect(var10003, var10004 + (double) 20.0F / (double) 2.0F));
+                    }
+
+                    if (!wasRemoved && wall.isRemoved) {
+                        this.score += wall.scoreValue;
+                        this.scoreLabel.setText("Score: " + this.score);
+                        brickHit = true;
+                        this.explosionEffects.add(
+                                new ExplosionEffect(wall.x + 20, wall.y + 10)
+                        );
+
+                        if (wall.wallType.equals("rainbow")) {
+                            double rand = Math.random();
+                            if (rand < 0.5)
+                                itemList.add(new Item(wall.x + 10, wall.y, "health"));
+                            else
+                                itemList.add(new Item(wall.x + 10, wall.y, "balls"));
+                        }
                     }
                 }
 
@@ -437,13 +583,16 @@ public class HelloController {
                 this.updateBrickGrid();
             }
 
-            for(int i = this.explosionEffects.size() - 1; i >= 0; --i) {
-                ExplosionEffect explosion = (ExplosionEffect)this.explosionEffects.get(i);
+            for (int i = this.explosionEffects.size() - 1; i >= 0; --i) {
+                ExplosionEffect explosion = (ExplosionEffect) this.explosionEffects.get(i);
                 explosion.update();
                 if (explosion.isFinished()) {
                     this.explosionEffects.remove(i);
                 }
             }
+
+
+
 
             this.ballDX = gameBall.xSpeed;
             this.ballDY = gameBall.ySpeed;
@@ -451,7 +600,6 @@ public class HelloController {
             ballY = gameBall.y;
             if (gameBall.isRemoved) {
                 --this.lives;
-                playerHealth -= 33;
                 lastDamageTime = System.currentTimeMillis();
                 this.livesLabel.setText("Shields: " + this.lives);
                 if (this.lives <= 0) {
@@ -467,20 +615,35 @@ public class HelloController {
                     this.checkHighScore();
                 } else {
                     this.ballReleased = false;
-                    this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double)2.0F);
-                    this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double)10.0F);
-                    this.ballDX = (double)0.0F;
-                    this.ballDY = (double)0.0F;
+                    this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double) 2.0F);
+                    this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double) 10.0F);
+                    this.ballDX = (double) 0.0F;
+                    this.ballDY = (double) 0.0F;
                 }
             } else {
                 this.ball.setLayoutX(ballX);
                 this.ball.setLayoutY(ballY);
             }
         }
+        for (int i = itemList.size() - 1; i >= 0; i--) {
+            Item item = itemList.get(i);
+            item.update();
+
+            if (item.intersects(paddleX, paddleY, paddle.getWidth(), paddle.getHeight())) {
+                item.deactivate();
+                if (item.getType().equals("health")) {
+                    lives++;
+                    livesLabel.setText("Shields: " + lives);
+                }
+                itemList.remove(i);
+            } else if (item.getY() > SCENE_HEIGHT) {
+                itemList.remove(i);
+            }
+        }
 
         long currentTime = System.currentTimeMillis();
         if (currentTime - this.lastStarTime > 100L) {
-            for(StarParticle star : this.starParticles) {
+            for (StarParticle star : this.starParticles) {
                 if (Math.random() < 0.1) {
                     star.twinkle();
                 }
@@ -488,64 +651,29 @@ public class HelloController {
 
             this.lastStarTime = currentTime;
         }
-        if (round == 10 && boss != null) {
-            boss.update(SCENE_WIDTH);
-
-            long now = System.nanoTime();
-            if (boss.shouldDropBomb(now)) {
-                bombs.add(new Bomb(boss.x + boss.width / 2, boss.y + boss.height));
-            }
-
-            for (int i = bombs.size() - 1; i >= 0; i--) {
-                Bomb b = bombs.get(i);
-                b.update();
-
-                if (b.y + b.radius >= paddleY &&
-                        b.x >= paddleX &&
-                        b.x <= paddleX + paddle.getWidth()) {
-                    lives--;
-                    livesLabel.setText("Shields: " + lives);
-                    bombs.remove(i);
-                    continue;
-                }
-
-                if (b.exploded) bombs.remove(i);
-            }
-
-
-            if (ballX >= boss.x && ballX <= boss.x + boss.width &&
-                    ballY <= boss.y + boss.height && ballY >= boss.y) {
-                boss.takeDamage(1);
-                ballDY = -ballDY;
-            }
-
-            if (boss.health <= 0) {
-                boss = null;
-                bombs.clear();
-                round++;
-                generateWalls(round);
-            }
-        }
-
 
         boolean allDestroyed = true;
 
-        for(Wall w : this.brickList) {
+        for (Wall w : this.brickList) {
             if (!w.isRemoved) {
                 allDestroyed = false;
                 break;
             }
         }
 
-        if (allDestroyed) {
+        if (allDestroyed && !isTransitioning) {
+            isTransitioning = true;
             ++this.round;
-            if (this.round <= 6) {
+            if (this.round <= 10) {
                 this.generateWalls(this.round);
                 this.ballReleased = false;
-                this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double)2.0F);
-                this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double)10.0F);
-                this.ballDX = (double)0.0F;
-                this.ballDY = (double)0.0F;
+                this.ball.setLayoutX(this.paddleX + this.paddle.getWidth() / (double) 2.0F);
+                this.ball.setLayoutY(this.paddleY - this.ball.getRadius() - (double) 10.0F);
+                this.ballDX = (double) 0.0F;
+                this.ballDY = (double) 0.0F;
+                showThunderEffect(() -> {
+                isTransitioning = false;
+                });
             } else {
                 this.gameOver = true;
                 this.playingScene.setVisible(false);
@@ -564,36 +692,33 @@ public class HelloController {
 
     private void render() {
         this.gc.setFill(Color.web("#0A0A2A"));
-        this.gc.fillRect((double)0.0F, (double)0.0F, (double)520.0F, (double)700.0F);
+        this.gc.fillRect((double) 0.0F, (double) 0.0F, (double) 520.0F, (double) 700.0F);
 
-        for(StarParticle star : this.starParticles) {
+        for (StarParticle star : this.starParticles) {
             star.draw(this.gc);
         }
 
         this.drawSpaceship(this.paddleX, this.paddleY, this.paddle.getWidth(), this.paddle.getHeight());
         this.drawPlasmaBall(this.ball.getLayoutX(), this.ball.getLayoutY(), this.ball.getRadius());
 
-        for(Wall wall : this.brickList) {
+        for (Wall wall : this.brickList) {
             if (!wall.isRemoved && !wall.isExploding) {
                 double var10001 = wall.x;
                 double var10002 = wall.y;
                 Objects.requireNonNull(wall);
                 Objects.requireNonNull(wall);
-                this.drawEnemyShip(var10001, var10002, (double)40.0F, (double)20.0F, wall.wallType);
+                this.drawEnemyShip(var10001, var10002, (double) 40.0F, (double) 20.0F, wall.wallType);
             }
         }
 
-        for(ExplosionEffect explosion : this.explosionEffects) {
+        for (ExplosionEffect explosion : this.explosionEffects) {
             explosion.draw(this.gc);
         }
-        renderHealthOverlay();
-        if (round == 10 && boss != null) {
-            boss.draw(gc);
-            for (Bomb b : bombs) {
-                b.draw(gc);
-            }
+        for (Item item : itemList) {
+            item.render(gc);
         }
 
+        renderHealthOverlay();
 
     }
 
@@ -601,53 +726,57 @@ public class HelloController {
         this.gc.setFill(Color.web("#4FC3F7"));
         this.gc.fillRect(x, y, width, height);
         this.gc.setFill(Color.web("#FF6D00"));
-        this.gc.fillRect(x + width / (double)4.0F, y + height, width / (double)2.0F, height / (double)3.0F);
+        this.gc.fillRect(x + width / (double) 4.0F, y + height, width / (double) 2.0F, height / (double) 3.0F);
         this.gc.setFill(Color.web("#80DEEA"));
-        this.gc.fillRect(x + width / (double)3.0F, y - height / (double)4.0F, width / (double)3.0F, height / (double)4.0F);
+        this.gc.fillRect(x + width / (double) 3.0F, y - height / (double) 4.0F, width / (double) 3.0F, height / (double) 4.0F);
         this.gc.setStroke(Color.web("#0277BD"));
-        this.gc.setLineWidth((double)2.0F);
+        this.gc.setLineWidth((double) 2.0F);
         this.gc.strokeRect(x, y, width, height);
     }
 
     private void drawPlasmaBall(double x, double y, double radius) {
         this.gc.setFill(Color.web("#FF4081"));
-        this.gc.fillOval(x - radius, y - radius, (double)2.0F * radius, (double)2.0F * radius);
+        this.gc.fillOval(x - radius, y - radius, (double) 2.0F * radius, (double) 2.0F * radius);
         this.gc.setFill(Color.web("#FF80AB"));
-        this.gc.fillOval(x - radius / (double)2.0F, y - radius / (double)2.0F, radius, radius);
+        this.gc.fillOval(x - radius / (double) 2.0F, y - radius / (double) 2.0F, radius, radius);
         this.gc.setStroke(Color.web("#F50057"));
-        this.gc.setLineWidth((double)1.0F);
-        this.gc.strokeOval(x - radius - (double)1.0F, y - radius - (double)1.0F, (double)2.0F * radius + (double)2.0F, (double)2.0F * radius + (double)2.0F);
+        this.gc.setLineWidth((double) 1.0F);
+        this.gc.strokeOval(x - radius - (double) 1.0F, y - radius - (double) 1.0F, (double) 2.0F * radius + (double) 2.0F, (double) 2.0F * radius + (double) 2.0F);
     }
 
     private void drawEnemyShip(double x, double y, double width, double height, String shipType) {
         Color baseColor = this.getShipColor(shipType);
         Color detailColor = this.getShipDetailColor(shipType);
+        if (shipType.equals("rainbow")) {
+            double hue = (System.currentTimeMillis() / 10) % 360;
+            baseColor = Color.hsb(hue, 1.0, 1.0);
+        }
         this.gc.setFill(baseColor);
         this.gc.fillRect(x, y, width, height);
         switch (shipType) {
             case "red":
                 this.gc.setFill(detailColor);
-                this.gc.fillRect(x + width / (double)2.0F - (double)2.0F, y - (double)5.0F, (double)4.0F, (double)5.0F);
+                this.gc.fillRect(x + width / (double) 2.0F - (double) 2.0F, y - (double) 5.0F, (double) 4.0F, (double) 5.0F);
                 break;
             case "silver":
                 this.gc.setFill(detailColor);
-                this.gc.fillRect(x + (double)2.0F, y + (double)2.0F, width - (double)4.0F, height - (double)4.0F);
+                this.gc.fillRect(x + (double) 2.0F, y + (double) 2.0F, width - (double) 4.0F, height - (double) 4.0F);
                 break;
             case "black":
                 this.gc.setStroke(detailColor);
-                this.gc.setLineWidth((double)1.0F);
+                this.gc.setLineWidth((double) 1.0F);
                 this.gc.strokeLine(x, y, x + width, y + height);
                 this.gc.strokeLine(x + width, y, x, y + height);
         }
 
         this.gc.setStroke(detailColor);
-        this.gc.setLineWidth((double)1.0F);
+        this.gc.setLineWidth((double) 1.0F);
         this.gc.strokeRect(x, y, width, height);
         this.gc.setFill(Color.web("#E3F2FD"));
-        this.gc.fillRect(x + width / (double)4.0F, y + (double)2.0F, width / (double)2.0F, (double)3.0F);
+        this.gc.fillRect(x + width / (double) 4.0F, y + (double) 2.0F, width / (double) 2.0F, (double) 3.0F);
     }
 
-    private Color getShipColor(String shipType) {
+    private Color getShipColor(@NotNull String shipType) {
         switch (shipType.toLowerCase()) {
             case "red" -> {
                 return Color.RED;
@@ -672,6 +801,9 @@ public class HelloController {
             }
             case "black" -> {
                 return Color.BLACK;
+            }
+            case "rainbow" -> {
+                return Color.web("#FF00FF");
             }
             default -> {
                 return Color.WHITE;
@@ -705,6 +837,9 @@ public class HelloController {
             case "black" -> {
                 return Color.DARKRED;
             }
+            case "rainbow" -> {
+                return Color.web("#800080");
+            }
             default -> {
                 return Color.GRAY;
             }
@@ -716,7 +851,7 @@ public class HelloController {
 
         String line;
         try (BufferedReader reader = new BufferedReader(new FileReader("High Scores.txt"))) {
-            while((line = reader.readLine()) != null) {
+            while ((line = reader.readLine()) != null) {
                 this.scoreList.add(new Score(line));
             }
         } catch (IOException var7) {
@@ -733,7 +868,7 @@ public class HelloController {
 
     private void saveScores() {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("High Scores.txt"))) {
-            for(Score s : this.scoreList) {
+            for (Score s : this.scoreList) {
                 writer.write(s.getString());
                 writer.newLine();
             }
@@ -744,7 +879,7 @@ public class HelloController {
     }
 
     private void checkHighScore() {
-        if (this.scoreList.size() >= 10 && this.currentScore <= ((Score)this.scoreList.get(this.scoreList.size() - 1)).totalScore) {
+        if (this.scoreList.size() >= 10 && this.currentScore <= ((Score) this.scoreList.get(this.scoreList.size() - 1)).totalScore) {
             this.showMenu();
         } else {
             this.gameOverScene.setVisible(false);
@@ -752,14 +887,15 @@ public class HelloController {
         }
 
     }
+
     @FXML
     private void onButtonHover(MouseEvent event) {
         Button button = (Button) event.getSource();
-        if (button.getStyle().contains("#27ae60")) { // PLAY
+        if (button.getStyle().contains("#27ae60")) {
             button.setStyle("-fx-background-color: #2ecc71; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
-        } else if (button.getStyle().contains("#3498db")) { // HELP
+        } else if (button.getStyle().contains("#3498db")) {
             button.setStyle("-fx-background-color: #5dade2; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
-        } else if (button.getStyle().contains("#9b59b6")) { // SCORES
+        } else if (button.getStyle().contains("#9b59b6")) {
             button.setStyle("-fx-background-color: #af7ac5; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
         }
         button.setScaleX(1.08);
@@ -779,24 +915,26 @@ public class HelloController {
         button.setScaleX(1.0);
         button.setScaleY(1.0);
     }
+
     private void renderHealthOverlay() {
-        if (playerHealth >= 60) return; // Không hiển thị overlay nếu máu >= 60
+        long timeSinceDamage = System.currentTimeMillis() - lastDamageTime;
 
-        double blink = Math.abs(Math.sin((System.currentTimeMillis() - lastDamageTime) / 500.0));
-        double alpha;
+        if (lives == 1) {
+            double blink = Math.abs(Math.sin(timeSinceDamage / 300.0));
+            double alpha = 0.15 + 0.15 * blink;
+            gc.setGlobalAlpha(alpha);
+            gc.setFill(Color.RED);
+            gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+            gc.setGlobalAlpha(1.0);
 
-        if (playerHealth < 60 && playerHealth >= 30) {
-            alpha =  0.2 * blink; // cảnh báo
-        } else {
-            alpha = 0.6;
+        } else if (timeSinceDamage < 400) {
+            double fade = 1.0 - (timeSinceDamage / 400.0);
+            gc.setGlobalAlpha(0.3 * fade);
+            gc.setFill(Color.RED);
+            gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+            gc.setGlobalAlpha(1.0);
         }
-
-        gc.setGlobalAlpha(alpha);
-        gc.setFill(Color.RED);
-        gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
-        gc.setGlobalAlpha(1.0); // reset lại alpha
     }
-
 
 
 
