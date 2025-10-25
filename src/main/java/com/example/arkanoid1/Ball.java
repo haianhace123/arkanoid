@@ -15,7 +15,7 @@ public class Ball {
         this.y = y;
         this.xSpeed = xSpeed;
         this.ySpeed = ySpeed;
-        this.radius = (double)5.0F;
+        this.radius = 5.0;
         this.isRemoved = false;
     }
 
@@ -28,31 +28,32 @@ public class Ball {
         double shipRight = shipRect.getX() + shipRect.getWidth();
         double shipTop = shipRect.getY();
         double shipBottom = shipRect.getY() + shipRect.getHeight();
+
         if (ballBottom >= shipTop && ballTop <= shipBottom && ballRight >= shipLeft && ballLeft <= shipRight) {
             double overlapLeft = ballRight - shipLeft;
             double overlapRight = shipRight - ballLeft;
             double overlapTop = ballBottom - shipTop;
             double overlapBottom = shipBottom - ballTop;
             double minOverlap = Math.min(Math.min(overlapLeft, overlapRight), Math.min(overlapTop, overlapBottom));
+
             if (minOverlap == overlapTop) {
-                this.y = shipTop - this.radius - (double)1.0F;
+                this.y = shipTop - this.radius - 1.0;
                 double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
-                double angle = (hitPosition - (double)0.5F) * Math.toRadians((double)150.0F);
+                double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
                 double speed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
                 this.xSpeed = speed * Math.sin(angle);
                 this.ySpeed = -speed * Math.cos(angle);
             } else if (minOverlap == overlapBottom) {
-                this.y = shipBottom + this.radius + (double)1.0F;
+                this.y = shipBottom + this.radius + 1.0;
                 this.ySpeed = Math.abs(this.ySpeed);
             } else if (minOverlap == overlapLeft) {
-                this.x = shipLeft - this.radius - (double)1.0F;
+                this.x = shipLeft - this.radius - 1.0;
                 this.xSpeed = -Math.abs(this.xSpeed);
             } else if (minOverlap == overlapRight) {
-                this.x = shipRight + this.radius + (double)1.0F;
+                this.x = shipRight + this.radius + 1.0;
                 this.xSpeed = Math.abs(this.xSpeed);
             }
         }
-
     }
 
     public void checkCollisionWithWall(Wall wall) {
@@ -62,42 +63,47 @@ public class Ball {
             double ballTop = this.y - this.radius;
             double ballBottom = this.y + this.radius;
             double wallLeft = wall.x;
-            double var10000 = wall.x;
-            Objects.requireNonNull(wall);
-            double wallRight = var10000 + (double)40.0F;
+            double wallRight = wall.x + wall.getWidth();
             double wallTop = wall.y;
-            var10000 = wall.y;
-            Objects.requireNonNull(wall);
-            double wallBottom = var10000 + (double)20.0F;
-            if (ballRight >= wallLeft && ballLeft <= wallRight && ballBottom >= wallTop && ballTop <= wallBottom) {
+            double wallBottom = wall.y + wall.getHeight();
+            double expandedLeft = wallLeft - 1.0;
+            double expandedRight = wallRight + 1.0;
+            double expandedTop = wallTop - 1.0;
+            double expandedBottom = wallBottom + 1.0;
+
+            if (ballRight >= expandedLeft && ballLeft <= expandedRight &&
+                    ballBottom >= expandedTop && ballTop <= expandedBottom) {
                 double overlapLeft = ballRight - wallLeft;
                 double overlapRight = wallRight - ballLeft;
                 double overlapTop = ballBottom - wallTop;
                 double overlapBottom = wallBottom - ballTop;
-                double minOverlap = Math.min(Math.min(overlapLeft, overlapRight), Math.min(overlapTop, overlapBottom));
+
+                double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
+                        Math.min(overlapTop, overlapBottom));
+
                 if (minOverlap == overlapTop) {
-                    this.y = wallTop - this.radius - (double)0.5F;
+                    this.y = wallTop - this.radius - 0.5;
                     this.ySpeed = -Math.abs(this.ySpeed);
-                    --wall.health;
+                    wall.health--;
                 } else if (minOverlap == overlapBottom) {
-                    this.y = wallBottom + this.radius + (double)0.5F;
+                    this.y = wallBottom + this.radius + 0.5;
                     this.ySpeed = Math.abs(this.ySpeed);
-                    --wall.health;
+                    wall.health--;
                 } else if (minOverlap == overlapLeft) {
-                    this.x = wallLeft - this.radius - (double)0.5F;
+                    this.x = wallLeft - this.radius - 0.5;
                     this.xSpeed = -Math.abs(this.xSpeed);
-                    --wall.health;
+                    wall.health--;
                 } else if (minOverlap == overlapRight) {
-                    this.x = wallRight + this.radius + (double)0.5F;
+                    this.x = wallRight + this.radius + 0.5;
                     this.xSpeed = Math.abs(this.xSpeed);
-                    --wall.health;
+                    wall.health--;
                 }
 
                 if (wall.health <= 0) {
                     wall.isRemoved = true;
+                    wall.startExplosion();
                 }
             }
-
         }
     }
 
@@ -118,7 +124,6 @@ public class Ball {
         if (this.y + this.radius >= bottom) {
             this.isRemoved = true;
         }
-
     }
 
     public void update() {

@@ -1,10 +1,10 @@
-h,2,18310
-rodri,1,10320
-j,1,8720
-Rodri,1,5790
-rodrigo,1,2880
-ppp,1,1760
-lọ vương,2,1540
-kkk,2,1460
-Thieu song nguoi do thai,1,950
-Hai Anh,1,750
+4920,25 Oct
+800,25 Oct
+350,25 Oct
+300,25 Oct
+300,25 Oct
+300,25 Oct
+300,25 Oct
+200,25 Oct
+200,25 Oct
+0,25 Oct
