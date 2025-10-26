@@ -56,55 +56,59 @@ public class Ball {
         }
     }
 
-    public void checkCollisionWithWall(Wall wall) {
-        if (!wall.isRemoved) {
-            double ballLeft = this.x - this.radius;
-            double ballRight = this.x + this.radius;
-            double ballTop = this.y - this.radius;
-            double ballBottom = this.y + this.radius;
-            double wallLeft = wall.x;
-            double wallRight = wall.x + wall.getWidth();
-            double wallTop = wall.y;
-            double wallBottom = wall.y + wall.getHeight();
-            double expandedLeft = wallLeft - 1.0;
-            double expandedRight = wallRight + 1.0;
-            double expandedTop = wallTop - 1.0;
-            double expandedBottom = wallBottom + 1.0;
-
-            if (ballRight >= expandedLeft && ballLeft <= expandedRight &&
-                    ballBottom >= expandedTop && ballTop <= expandedBottom) {
-                double overlapLeft = ballRight - wallLeft;
-                double overlapRight = wallRight - ballLeft;
-                double overlapTop = ballBottom - wallTop;
-                double overlapBottom = wallBottom - ballTop;
-
-                double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
-                        Math.min(overlapTop, overlapBottom));
-
-                if (minOverlap == overlapTop) {
-                    this.y = wallTop - this.radius - 0.5;
-                    this.ySpeed = -Math.abs(this.ySpeed);
-                    wall.health--;
-                } else if (minOverlap == overlapBottom) {
-                    this.y = wallBottom + this.radius + 0.5;
-                    this.ySpeed = Math.abs(this.ySpeed);
-                    wall.health--;
-                } else if (minOverlap == overlapLeft) {
-                    this.x = wallLeft - this.radius - 0.5;
-                    this.xSpeed = -Math.abs(this.xSpeed);
-                    wall.health--;
-                } else if (minOverlap == overlapRight) {
-                    this.x = wallRight + this.radius + 0.5;
-                    this.xSpeed = Math.abs(this.xSpeed);
-                    wall.health--;
-                }
-
-                if (wall.health <= 0) {
-                    wall.isRemoved = true;
-                    wall.startExplosion();
-                }
-            }
+    /**
+     * Kiểm tra va chạm với gạch - TRẢ VỀ true nếu có va chạm
+     * KHÔNG gọi takeDamage() ở đây nữa
+     */
+    public boolean checkCollisionWithWall(Wall wall) {
+        if (wall.isRemoved || wall.isExploding) {
+            return false;
         }
+
+        double ballLeft = this.x - this.radius;
+        double ballRight = this.x + this.radius;
+        double ballTop = this.y - this.radius;
+        double ballBottom = this.y + this.radius;
+        double wallLeft = wall.x;
+        double wallRight = wall.x + wall.getWidth();
+        double wallTop = wall.y;
+        double wallBottom = wall.y + wall.getHeight();
+
+        if (ballRight < wallLeft || ballLeft > wallRight ||
+                ballBottom < wallTop || ballTop > wallBottom) {
+            return false;
+        }
+
+        double overlapLeft = ballRight - wallLeft;
+        double overlapRight = wallRight - ballLeft;
+        double overlapTop = ballBottom - wallTop;
+        double overlapBottom = wallBottom - ballTop;
+
+        double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
+                Math.min(overlapTop, overlapBottom));
+
+
+        boolean collisionHandled = false;
+
+        if (minOverlap == overlapTop && overlapTop > 0) {
+            this.y = wallTop - this.radius - 0.5;
+            this.ySpeed = -Math.abs(this.ySpeed);
+            collisionHandled = true;
+        } else if (minOverlap == overlapBottom && overlapBottom > 0) {
+            this.y = wallBottom + this.radius + 0.5;
+            this.ySpeed = Math.abs(this.ySpeed);
+            collisionHandled = true;
+        } else if (minOverlap == overlapLeft && overlapLeft > 0) {
+            this.x = wallLeft - this.radius - 0.5;
+            this.xSpeed = -Math.abs(this.xSpeed);
+            collisionHandled = true;
+        } else if (minOverlap == overlapRight && overlapRight > 0) {
+            this.x = wallRight + this.radius + 0.5;
+            this.xSpeed = Math.abs(this.xSpeed);
+            collisionHandled = true;
+        }
+
+        return collisionHandled;
     }
 
     public void checkCollisionWithBoundaries(double left, double right, double top, double bottom) {
