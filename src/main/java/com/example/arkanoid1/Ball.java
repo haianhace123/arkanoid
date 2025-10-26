@@ -5,6 +5,8 @@ import java.util.Objects;
 public class Ball {
     public double x;
     public double y;
+    public double prevX;
+    public double prevY;
     public double xSpeed;
     public double ySpeed;
     public double radius;
@@ -13,127 +15,55 @@ public class Ball {
     public Ball(double x, double y, double xSpeed, double ySpeed) {
         this.x = x;
         this.y = y;
+        this.prevX = x;
+        this.prevY = y;
         this.xSpeed = xSpeed;
         this.ySpeed = ySpeed;
         this.radius = 5.0;
         this.isRemoved = false;
     }
 
-    public void checkCollisionWithShip(Rect shipRect) {
-        double ballLeft = this.x - this.radius;
-        double ballRight = this.x + this.radius;
-        double ballTop = this.y - this.radius;
-        double ballBottom = this.y + this.radius;
-        double shipLeft = shipRect.getX();
-        double shipRight = shipRect.getX() + shipRect.getWidth();
-        double shipTop = shipRect.getY();
-        double shipBottom = shipRect.getY() + shipRect.getHeight();
-
-        if (ballBottom >= shipTop && ballTop <= shipBottom &&
-                ballRight >= shipLeft && ballLeft <= shipRight) {
-
-            double overlapLeft = ballRight - shipLeft;
-            double overlapRight = shipRight - ballLeft;
-            double overlapTop = ballBottom - shipTop;
-            double overlapBottom = shipBottom - ballTop;
-
-            double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
-                    Math.min(overlapTop, overlapBottom));
-
-            boolean fromTop = this.ySpeed > 0 && overlapTop < overlapBottom;
-            boolean fromBottom = this.ySpeed < 0 && overlapBottom < overlapTop;
-            boolean fromLeft = this.xSpeed > 0 && overlapLeft < overlapRight;
-            boolean fromRight = this.xSpeed < 0 && overlapRight < overlapLeft;
-
-            if (minOverlap == overlapTop && fromTop) {
-                this.y = shipTop - this.radius - 0.5;
-                double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
-                hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
-
-                double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
-                double speed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
-                speed = Math.max(speed, 8.0);
-
-                this.xSpeed = speed * Math.sin(angle);
-                this.ySpeed = -speed * Math.cos(angle);
-
-            } else if (minOverlap == overlapBottom && fromBottom) {
-                this.y = shipBottom + this.radius + 0.5;
-                this.ySpeed = Math.abs(this.ySpeed);
-
-            } else if (minOverlap == overlapLeft && fromLeft) {
-                this.x = shipLeft - this.radius - 0.5;
-                this.xSpeed = -Math.abs(this.xSpeed);
-
-            } else if (minOverlap == overlapRight && fromRight) {
-                this.x = shipRight + this.radius + 0.5;
-                this.xSpeed = Math.abs(this.xSpeed);
-
-            } else {
-                if (fromTop || this.ySpeed > 0) {
-                    this.y = shipTop - this.radius - 0.5;
-                    this.ySpeed = -Math.abs(this.ySpeed);
-                } else if (fromBottom || this.ySpeed < 0) {
-                    this.y = shipBottom + this.radius + 0.5;
-                    this.ySpeed = Math.abs(this.ySpeed);
-                }
-            }
-        }
-    }
-
-    /**
-     * Kiểm tra va chạm với gạch - TRẢ VỀ true nếu có va chạm
-     * KHÔNG gọi takeDamage() ở đây nữa
-     */
     public boolean checkCollisionWithWall(Wall wall) {
         if (wall.isRemoved || wall.isExploding) {
             return false;
         }
 
-        double ballLeft = this.x - this.radius;
-        double ballRight = this.x + this.radius;
-        double ballTop = this.y - this.radius;
-        double ballBottom = this.y + this.radius;
-        double wallLeft = wall.x;
-        double wallRight = wall.x + wall.getWidth();
-        double wallTop = wall.y;
-        double wallBottom = wall.y + wall.getHeight();
+        return checkContinuousCollision(wall.x, wall.y, wall.getWidth(), wall.getHeight(), true);
+    }
 
-        if (ballRight < wallLeft || ballLeft > wallRight ||
-                ballBottom < wallTop || ballTop > wallBottom) {
-            return false;
+
+    public void checkCollisionWithShip(Rect shipRect) {
+        if (this.isRemoved) return;
+        boolean collided = checkContinuousCollision(
+                shipRect.getX(),
+                shipRect.getY(),
+                shipRect.getWidth(),
+                shipRect.getHeight(),
+                true
+        );
+
+
+        if (collided) {
+            double paddleCenterX = shipRect.getX() + shipRect.getWidth() / 2;
+            double paddleCenterY = shipRect.getY() + shipRect.getHeight() / 2;
+            double toBallX = this.x - paddleCenterX;
+            double toBallY = this.y - paddleCenterY;
+
+            if (toBallY < 0 && this.ySpeed > 0) {
+
+                double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
+                hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
+
+                double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
+
+                double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+                this.xSpeed = currentSpeed * Math.sin(angle);
+                this.ySpeed = -currentSpeed * Math.cos(angle);
+            }
+            double offset = this.radius * 0.5;
+            this.x += (this.xSpeed > 0 ? offset : -offset);
+            this.y += (this.ySpeed > 0 ? offset : -offset);
         }
-
-        double overlapLeft = ballRight - wallLeft;
-        double overlapRight = wallRight - ballLeft;
-        double overlapTop = ballBottom - wallTop;
-        double overlapBottom = wallBottom - ballTop;
-
-        double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
-                Math.min(overlapTop, overlapBottom));
-
-
-        boolean collisionHandled = false;
-
-        if (minOverlap == overlapTop && overlapTop > 0) {
-            this.y = wallTop - this.radius - 0.5;
-            this.ySpeed = -Math.abs(this.ySpeed);
-            collisionHandled = true;
-        } else if (minOverlap == overlapBottom && overlapBottom > 0) {
-            this.y = wallBottom + this.radius + 0.5;
-            this.ySpeed = Math.abs(this.ySpeed);
-            collisionHandled = true;
-        } else if (minOverlap == overlapLeft && overlapLeft > 0) {
-            this.x = wallLeft - this.radius - 0.5;
-            this.xSpeed = -Math.abs(this.xSpeed);
-            collisionHandled = true;
-        } else if (minOverlap == overlapRight && overlapRight > 0) {
-            this.x = wallRight + this.radius + 0.5;
-            this.xSpeed = Math.abs(this.xSpeed);
-            collisionHandled = true;
-        }
-
-        return collisionHandled;
     }
 
     public void checkCollisionWithBoundaries(double left, double right, double top, double bottom) {
@@ -155,7 +85,88 @@ public class Ball {
         }
     }
 
+    private boolean checkContinuousCollision(double rectX, double rectY, double rectWidth, double rectHeight, boolean isSolid) {
+        double dx = this.x - this.prevX;
+        double dy = this.y - this.prevY;
+        double expandedLeft = rectX - this.radius;
+        double expandedRight = rectX + rectWidth + this.radius;
+        double expandedTop = rectY - this.radius;
+        double expandedBottom = rectY + rectHeight + this.radius;
+        double tEntryX, tExitX, tEntryY, tExitY;
+
+        if (dx > 0) {
+            tEntryX = (expandedLeft - this.prevX) / dx;
+            tExitX = (expandedRight - this.prevX) / dx;
+        } else if (dx < 0) {
+            tEntryX = (expandedRight - this.prevX) / dx;
+            tExitX = (expandedLeft - this.prevX) / dx;
+        } else {
+            tEntryX = Double.NEGATIVE_INFINITY;
+            tExitX = Double.POSITIVE_INFINITY;
+        }
+
+        if (dy > 0) {
+            tEntryY = (expandedTop - this.prevY) / dy;
+            tExitY = (expandedBottom - this.prevY) / dy;
+        } else if (dy < 0) {
+            tEntryY = (expandedBottom - this.prevY) / dy;
+            tExitY = (expandedTop - this.prevY) / dy;
+        } else {
+            tEntryY = Double.NEGATIVE_INFINITY;
+            tExitY = Double.POSITIVE_INFINITY;
+        }
+
+        double tEntry = Math.max(tEntryX, tEntryY);
+        double tExit = Math.min(tExitX, tExitY);
+
+        if (tEntry > tExit || tEntry < 0 || tEntry > 1) {
+            return false;
+        }
+
+        double collisionX = this.prevX + dx * tEntry;
+        double collisionY = this.prevY + dy * tEntry;
+
+        double normalX = 0, normalY = 0;
+
+        double overlapLeft = Math.abs(collisionX - expandedLeft);
+        double overlapRight = Math.abs(collisionX - expandedRight);
+        double overlapTop = Math.abs(collisionY - expandedTop);
+        double overlapBottom = Math.abs(collisionY - expandedBottom);
+        double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
+                Math.min(overlapTop, overlapBottom));
+
+        if (minOverlap == overlapLeft) {
+            normalX = -1;
+        } else if (minOverlap == overlapRight) {
+            normalX = 1;
+        } else if (minOverlap == overlapTop) {
+            normalY = -1;
+        } else if (minOverlap == overlapBottom) {
+            normalY = 1;
+        }
+
+        this.x = collisionX;
+        this.y = collisionY;
+
+        if (isSolid) {
+            handleSolidCollisionResponse(normalX, normalY);
+        }
+
+        return true;
+    }
+
+    private void handleSolidCollisionResponse(double normalX, double normalY) {
+        double dotProduct = this.xSpeed * normalX + this.ySpeed * normalY;
+
+        this.xSpeed = this.xSpeed - 2 * dotProduct * normalX;
+        this.ySpeed = this.ySpeed - 2 * dotProduct * normalY;
+        this.x += normalX * 0.1;
+        this.y += normalY * 0.1;
+    }
+
     public void update() {
+        this.prevX = this.x;
+        this.prevY = this.y;
         this.x += this.xSpeed;
         this.y += this.ySpeed;
     }

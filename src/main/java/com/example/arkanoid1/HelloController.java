@@ -1,5 +1,7 @@
 package com.example.arkanoid1;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileReader;
@@ -758,7 +760,11 @@ public class HelloController {
                 ball.y = paddleY - ball.radius - 10.0;
             } else {
                 ball.update();
+
+                ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
+
                 handleBallCollisions(ball);
+
                 if (ball.isRemoved) {
                     activeBalls.remove(i);
                     handleBallLost();
@@ -783,6 +789,7 @@ public class HelloController {
             }
             this.lastStarTime = currentTime;
         }
+
         boolean allDestroyed = true;
         for (Wall w : this.brickList) {
             if (!w.isRemoved) {
@@ -898,27 +905,35 @@ public class HelloController {
         ball.checkCollisionWithShip(paddleRect);
         ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
 
-        ArrayList<Wall> hitWalls = new ArrayList<>();
+        Wall earliestHitWall = null;
+        double earliestCollisionTime = Double.MAX_VALUE;
 
         for (int i = brickList.size() - 1; i >= 0; i--) {
             Wall wall = brickList.get(i);
             if (!wall.isRemoved && !wall.isExploding) {
-                if (ball.checkCollisionWithWall(wall)) {
-                    hitWalls.add(wall);
+                double collisionTime = testWallCollision(ball, wall);
+                if (collisionTime >= 0 && collisionTime < earliestCollisionTime) {
+                    earliestCollisionTime = collisionTime;
+                    earliestHitWall = wall;
                 }
             }
         }
 
-        for (Wall wall : hitWalls) {
-            if (!wall.isRemoved && !wall.isExploding) {
-                wall.takeDamage();
-
-                if (wall.health <= 0) {
-                    score += wall.scoreValue;
-                    scoreLabel.setText("Score: " + score);
-                    explosionEffects.add(new ExplosionEffect(wall.x + wall.width/2, wall.y + wall.height/2));
-                    tryDropPowerup(wall.x + wall.width/2, wall.y);
+        if (earliestHitWall != null) {
+            if (ball.checkCollisionWithWall(earliestHitWall)) {
+                if (!earliestHitWall.isRemoved && !earliestHitWall.isExploding) {
+                    earliestHitWall.takeDamage();
+                    if (earliestHitWall.health <= 0) {
+                        score += earliestHitWall.scoreValue;
+                        scoreLabel.setText("Score: " + score);
+                        explosionEffects.add(new ExplosionEffect(
+                                earliestHitWall.x + earliestHitWall.width/2,
+                                earliestHitWall.y + earliestHitWall.height/2
+                        ));
+                        tryDropPowerup(earliestHitWall.x + earliestHitWall.width/2, earliestHitWall.y);
+                    }
                 }
+                this.updateBrickGrid();
             }
         }
 
@@ -927,11 +942,75 @@ public class HelloController {
                 wall.updateExplosion();
             }
         }
+    }
 
+    private boolean checkCollisionTest(Ball ball, Wall wall) {
+        double dx = ball.x - ball.prevX;
+        double dy = ball.y - ball.prevY;
 
-        if (!hitWalls.isEmpty()) {
-            this.updateBrickGrid();
+        double expandedLeft = wall.x - ball.radius;
+        double expandedRight = wall.x + wall.getWidth() + ball.radius;
+        double expandedTop = wall.y - ball.radius;
+        double expandedBottom = wall.y + wall.getHeight() + ball.radius;
+
+        double tEntryX, tExitX, tEntryY, tExitY;
+
+        if (dx > 0) {
+            tEntryX = (expandedLeft - ball.prevX) / dx;
+            tExitX = (expandedRight - ball.prevX) / dx;
+        } else if (dx < 0) {
+            tEntryX = (expandedRight - ball.prevX) / dx;
+            tExitX = (expandedLeft - ball.prevX) / dx;
+        } else {
+            tEntryX = Double.NEGATIVE_INFINITY;
+            tExitX = Double.POSITIVE_INFINITY;
         }
+
+        if (dy > 0) {
+            tEntryY = (expandedTop - ball.prevY) / dy;
+            tExitY = (expandedBottom - ball.prevY) / dy;
+        } else if (dy < 0) {
+            tEntryY = (expandedBottom - ball.prevY) / dy;
+            tExitY = (expandedTop - ball.prevY) / dy;
+        } else {
+            tEntryY = Double.NEGATIVE_INFINITY;
+            tExitY = Double.POSITIVE_INFINITY;
+        }
+
+        double tEntry = Math.max(tEntryX, tEntryY);
+        double tExit = Math.min(tExitX, tExitY);
+
+        return !(tEntry > tExit || tEntry < 0 || tEntry > 1);
+    }
+
+    private double calculateCollisionTime(Ball ball, Wall wall) {
+        double dx = ball.x - ball.prevX;
+        double dy = ball.y - ball.prevY;
+
+        double expandedLeft = wall.x - ball.radius;
+        double expandedRight = wall.x + wall.getWidth() + ball.radius;
+        double expandedTop = wall.y - ball.radius;
+        double expandedBottom = wall.y + wall.getHeight() + ball.radius;
+
+        double tEntryX, tEntryY;
+
+        if (dx > 0) {
+            tEntryX = (expandedLeft - ball.prevX) / dx;
+        } else if (dx < 0) {
+            tEntryX = (expandedRight - ball.prevX) / dx;
+        } else {
+            tEntryX = Double.NEGATIVE_INFINITY;
+        }
+
+        if (dy > 0) {
+            tEntryY = (expandedTop - ball.prevY) / dy;
+        } else if (dy < 0) {
+            tEntryY = (expandedBottom - ball.prevY) / dy;
+        } else {
+            tEntryY = Double.NEGATIVE_INFINITY;
+        }
+
+        return Math.max(tEntryX, tEntryY);
     }
 
     private void handleBallLost() {
@@ -950,6 +1029,7 @@ public class HelloController {
                 currentScore = score;
                 currentRound = round;
                 gameLoop.stop();
+
                 if (gameOverRestartButton != null) {
                     gameOverRestartButton.setDisable(false);
                 }
@@ -1210,5 +1290,47 @@ public class HelloController {
             gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
             gc.setGlobalAlpha(1.0);
         }
+    }
+    private double testWallCollision(Ball ball, Wall wall) {
+        double dx = ball.x - ball.prevX;
+        double dy = ball.y - ball.prevY;
+
+        double expandedLeft = wall.x - ball.radius;
+        double expandedRight = wall.x + wall.getWidth() + ball.radius;
+        double expandedTop = wall.y - ball.radius;
+        double expandedBottom = wall.y + wall.getHeight() + ball.radius;
+
+        double tEntryX, tExitX, tEntryY, tExitY;
+
+        if (dx > 0) {
+            tEntryX = (expandedLeft - ball.prevX) / dx;
+            tExitX = (expandedRight - ball.prevX) / dx;
+        } else if (dx < 0) {
+            tEntryX = (expandedRight - ball.prevX) / dx;
+            tExitX = (expandedLeft - ball.prevX) / dx;
+        } else {
+            tEntryX = Double.NEGATIVE_INFINITY;
+            tExitX = Double.POSITIVE_INFINITY;
+        }
+
+        if (dy > 0) {
+            tEntryY = (expandedTop - ball.prevY) / dy;
+            tExitY = (expandedBottom - ball.prevY) / dy;
+        } else if (dy < 0) {
+            tEntryY = (expandedBottom - ball.prevY) / dy;
+            tExitY = (expandedTop - ball.prevY) / dy;
+        } else {
+            tEntryY = Double.NEGATIVE_INFINITY;
+            tExitY = Double.POSITIVE_INFINITY;
+        }
+
+        double tEntry = Math.max(tEntryX, tEntryY);
+        double tExit = Math.min(tExitX, tExitY);
+
+        if (tEntry > tExit || tEntry < 0 || tEntry > 1) {
+            return -1;
+        }
+
+        return tEntry;
     }
 }
