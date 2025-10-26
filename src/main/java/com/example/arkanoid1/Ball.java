@@ -29,29 +29,54 @@ public class Ball {
         double shipTop = shipRect.getY();
         double shipBottom = shipRect.getY() + shipRect.getHeight();
 
-        if (ballBottom >= shipTop && ballTop <= shipBottom && ballRight >= shipLeft && ballLeft <= shipRight) {
+        if (ballBottom >= shipTop && ballTop <= shipBottom &&
+                ballRight >= shipLeft && ballLeft <= shipRight) {
+
             double overlapLeft = ballRight - shipLeft;
             double overlapRight = shipRight - ballLeft;
             double overlapTop = ballBottom - shipTop;
             double overlapBottom = shipBottom - ballTop;
-            double minOverlap = Math.min(Math.min(overlapLeft, overlapRight), Math.min(overlapTop, overlapBottom));
 
-            if (minOverlap == overlapTop) {
-                this.y = shipTop - this.radius - 1.0;
+            double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
+                    Math.min(overlapTop, overlapBottom));
+
+            boolean fromTop = this.ySpeed > 0 && overlapTop < overlapBottom;
+            boolean fromBottom = this.ySpeed < 0 && overlapBottom < overlapTop;
+            boolean fromLeft = this.xSpeed > 0 && overlapLeft < overlapRight;
+            boolean fromRight = this.xSpeed < 0 && overlapRight < overlapLeft;
+
+            if (minOverlap == overlapTop && fromTop) {
+                this.y = shipTop - this.radius - 0.5;
                 double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
+                hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
+
                 double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
                 double speed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+                speed = Math.max(speed, 8.0);
+
                 this.xSpeed = speed * Math.sin(angle);
                 this.ySpeed = -speed * Math.cos(angle);
-            } else if (minOverlap == overlapBottom) {
-                this.y = shipBottom + this.radius + 1.0;
+
+            } else if (minOverlap == overlapBottom && fromBottom) {
+                this.y = shipBottom + this.radius + 0.5;
                 this.ySpeed = Math.abs(this.ySpeed);
-            } else if (minOverlap == overlapLeft) {
-                this.x = shipLeft - this.radius - 1.0;
+
+            } else if (minOverlap == overlapLeft && fromLeft) {
+                this.x = shipLeft - this.radius - 0.5;
                 this.xSpeed = -Math.abs(this.xSpeed);
-            } else if (minOverlap == overlapRight) {
-                this.x = shipRight + this.radius + 1.0;
+
+            } else if (minOverlap == overlapRight && fromRight) {
+                this.x = shipRight + this.radius + 0.5;
                 this.xSpeed = Math.abs(this.xSpeed);
+
+            } else {
+                if (fromTop || this.ySpeed > 0) {
+                    this.y = shipTop - this.radius - 0.5;
+                    this.ySpeed = -Math.abs(this.ySpeed);
+                } else if (fromBottom || this.ySpeed < 0) {
+                    this.y = shipBottom + this.radius + 0.5;
+                    this.ySpeed = Math.abs(this.ySpeed);
+                }
             }
         }
     }
