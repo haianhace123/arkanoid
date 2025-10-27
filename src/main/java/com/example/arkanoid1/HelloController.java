@@ -113,7 +113,7 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 3.0;
+    private double BALL_SPEED = 11.0;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
