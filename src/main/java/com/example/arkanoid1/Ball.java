@@ -34,6 +34,7 @@ public class Ball {
 
     public void checkCollisionWithShip(Rect shipRect) {
         if (this.isRemoved) return;
+
         boolean collided = checkContinuousCollision(
                 shipRect.getX(),
                 shipRect.getY(),
@@ -42,27 +43,23 @@ public class Ball {
                 true
         );
 
-
         if (collided) {
             double paddleCenterX = shipRect.getX() + shipRect.getWidth() / 2;
             double paddleCenterY = shipRect.getY() + shipRect.getHeight() / 2;
-            double toBallX = this.x - paddleCenterX;
-            double toBallY = this.y - paddleCenterY;
 
-            if (toBallY < 0 && this.ySpeed > 0) {
+            double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
+            hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
 
-                double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
-                hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
+            double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
 
-                double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
+            double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+            this.xSpeed = currentSpeed * Math.sin(angle);
+            this.ySpeed = -currentSpeed * Math.cos(angle);
 
-                double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
-                this.xSpeed = currentSpeed * Math.sin(angle);
-                this.ySpeed = -currentSpeed * Math.cos(angle);
-            }
             double offset = this.radius * 0.5;
             this.x += (this.xSpeed > 0 ? offset : -offset);
             this.y += (this.ySpeed > 0 ? offset : -offset);
+
         }
     }
 

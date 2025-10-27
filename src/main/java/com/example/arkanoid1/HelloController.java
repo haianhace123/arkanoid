@@ -87,6 +87,7 @@ public class HelloController {
     private Label levelTransitionLabel;
     @FXML
     private ImageView thunderEffect;
+
     private boolean isGameStarting = false;
     private boolean isTransitioning = false;
     private boolean isPaused = false;
@@ -117,6 +118,17 @@ public class HelloController {
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
     private static final double POWERUP_DROP_RATE = 0.05;
+    private double actualPaddleWidth = 88.0;
+    private double actualPaddleHeight = 14.0;
+    private double paddleScale = 1.45;
+
+    private double getScaledPaddleX() {
+        return paddleX + (actualPaddleWidth - getScaledPaddleWidth()) / 2;
+    }
+
+    private double getScaledPaddleY() {
+        return paddleY + (actualPaddleHeight - getScaledPaddleHeight()) / 2;
+    }
 
     @FXML
     private void pauseGame() {
@@ -205,8 +217,20 @@ public class HelloController {
     @FXML
     public void initialize() {
         this.gc = this.gameCanvas.getGraphicsContext2D();
-        this.paddleX = this.paddle.getLayoutX();
-        this.paddleY = this.paddle.getLayoutY();
+
+        double scaledWidth = getScaledPaddleWidth();
+        this.paddleX = (520.0 - scaledWidth) / 2.0;
+        this.paddleY = 650.0;
+
+        this.paddle.setVisible(false);
+
+        resetBallsToPaddle();
+        this.paddle.setManaged(false);
+
+        this.ship = new Ship(this.paddleX + scaledWidth / 2, this.paddleY, "small", 5);
+
+        this.paddle.setVisible(false);
+        this.paddle.setOpacity(0.0);
         this.playingScene.setOnMouseMoved(this::movePaddleMouse);
         this.playingScene.setOnMouseClicked(this::releaseBall);
         this.playingScene.setOnMouseDragged(this::movePaddleMouse);
@@ -312,13 +336,17 @@ public class HelloController {
 
     private void resetBallsToPaddle() {
         activeBalls.clear();
+        double scaledWidth = getScaledPaddleWidth();
+        double scaledHeight = getScaledPaddleHeight();
+
         Ball mainBall = createNewBall(
-                paddleX + paddle.getWidth() / 2.0,
-                paddleY - 5.0 - 10.0,
+                this.paddleX + scaledWidth / 2.0,
+                this.paddleY - 5.0,
                 0.0, 0.0
         );
         activeBalls.add(mainBall);
         ballReleased = false;
+
     }
     private void tryDropPowerup(double x, double y) {
         if (Math.random() < POWERUP_DROP_RATE) {
@@ -388,9 +416,14 @@ public class HelloController {
         this.lives = 3;
         this.scoreLabel.setText("Score: " + this.score);
         this.livesLabel.setText("Shields: " + this.lives);
-        this.paddle.setLayoutX(210.0);
-        this.paddleX = 210.0;
-        this.ship = new Ship(this.paddleX, this.paddleY, "small", 5);
+
+        double scaledWidth = getScaledPaddleWidth();
+
+        this.paddleX = (520.0 - scaledWidth) / 2.0;
+        this.paddleY = 650.0;
+        this.paddle.setLayoutX(this.paddleX);
+        this.ship = new Ship(this.paddleX + scaledWidth / 2, this.paddleY, "small", 5);
+
         resetBallsToPaddle();
         this.brickList.clear();
         this.explosionEffects.clear();
@@ -402,13 +435,6 @@ public class HelloController {
         this.scoresScene.setVisible(false);
         this.playingScene.setVisible(true);
         this.gameOverScene.setVisible(false);
-
-        if (this.gameOverRestartButton != null) {
-            this.gameOverRestartButton.setDisable(true);
-        }
-        if (this.gameOverMenuButton != null) {
-            this.gameOverMenuButton.setDisable(true);
-        }
 
         pauseMenu.setVisible(false);
         isPaused = false;
@@ -702,21 +728,25 @@ public class HelloController {
     private void movePaddleMouse(MouseEvent event) {
         if (this.gameRunning && !this.gameOver && !this.isPaused && !this.isTransitioning && !this.isGameStarting) {
             double mouseX = event.getX();
-            this.paddleX = mouseX - this.paddle.getWidth() / 2.0;
-            if (this.paddleX < 0.0) {
-                this.paddleX = 0.0;
+            double scaledWidth = getScaledPaddleWidth();
+            double scaledHeight = getScaledPaddleHeight();
+            double newPaddleX = mouseX - scaledWidth / 2;
+
+            if (newPaddleX < 0.0) {
+                newPaddleX = 0.0;
+            }
+            if (newPaddleX > 520.0 - scaledWidth) {
+                newPaddleX = 520.0 - scaledWidth;
             }
 
-            if (this.paddleX > 520.0 - this.paddle.getWidth()) {
-                this.paddleX = 520.0 - this.paddle.getWidth();
-            }
+            this.paddleX = newPaddleX;
 
-            this.paddle.setLayoutX(this.paddleX);
-            this.ship.x = this.paddleX;
             if (!this.ballReleased) {
                 for (Ball ball : activeBalls) {
-                    ball.x = this.paddleX + this.paddle.getWidth() / 2.0;
-                    ball.y = this.paddleY - ball.radius - 10.0;
+                    ball.x = this.paddleX + scaledWidth / 2.0;
+                    ball.y = this.paddleY - 5.0;
+                    ball.prevX = ball.x;
+                    ball.prevY = ball.y;
                 }
             }
         }
@@ -738,7 +768,12 @@ public class HelloController {
             Item item = itemList.get(i);
             item.update();
 
-            if (item.intersects(paddleX, paddleY, paddle.getWidth(), paddle.getHeight())) {
+            double scaledWidth = getScaledPaddleWidth();
+            double scaledHeight = getScaledPaddleHeight();
+            double scaledX = getScaledPaddleX();
+            double scaledY = getScaledPaddleY();
+
+            if (item.intersects(scaledX, scaledY, scaledWidth, scaledHeight)) {
                 if (item.getType().equals("health")) {
                     lives++;
                     livesLabel.setText("Shields: " + lives);
@@ -756,13 +791,14 @@ public class HelloController {
             Ball ball = activeBalls.get(i);
 
             if (!ballReleased) {
-                ball.x = paddleX + paddle.getWidth() / 2.0;
-                ball.y = paddleY - ball.radius - 10.0;
+                double scaledWidth = getScaledPaddleWidth();
+                ball.x = paddleX + scaledWidth / 2.0;
+                ball.y = paddleY - 5.0;
+                ball.prevX = ball.x;
+                ball.prevY = ball.y;
             } else {
                 ball.update();
-
                 ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
-
                 handleBallCollisions(ball);
 
                 if (ball.isRemoved) {
@@ -901,8 +937,12 @@ public class HelloController {
         pauseButton.setStyle("-fx-background-color: transparent;");
     }
     private void handleBallCollisions(Ball ball) {
-        Rect paddleRect = new Rect(paddleX, paddleY, paddle.getWidth(), paddle.getHeight());
+        double scaledWidth = getScaledPaddleWidth();
+        double scaledHeight = getScaledPaddleHeight();
+
+        Rect paddleRect = new Rect(paddleX, paddleY, scaledWidth, scaledHeight);
         ball.checkCollisionWithShip(paddleRect);
+
         ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
 
         Wall earliestHitWall = null;
@@ -1038,6 +1078,7 @@ public class HelloController {
                 }
                 checkHighScore();
             } else {
+                ballReleased = false;
                 resetBallsToPaddle();
             }
         }
@@ -1049,11 +1090,6 @@ public class HelloController {
 
         for (StarParticle star : this.starParticles) {
             star.draw(this.gc);
-        }
-
-        this.drawSpaceship(this.paddleX, this.paddleY, this.paddle.getWidth(), this.paddle.getHeight());
-        for (Ball ball : activeBalls) {
-            drawPlasmaBall(ball.x, ball.y, ball.radius);
         }
 
         for (Wall wall : this.brickList) {
@@ -1073,10 +1109,45 @@ public class HelloController {
             item.render(gc);
         }
 
+        this.drawSpaceship(this.paddleX, this.paddleY, this.paddle.getWidth(), this.paddle.getHeight());
+
+        for (Ball ball : activeBalls) {
+            drawPlasmaBall(ball.x, ball.y, ball.radius);
+        }
+
         renderHealthOverlay();
     }
 
     private void drawSpaceship(double x, double y, double width, double height) {
+        try {
+            String imagePath = "/com/example/arkanoid1/images/paddle.png";
+            Image paddleImage = new Image(Objects.requireNonNull(
+                    getClass().getResource(imagePath)).toExternalForm()
+            );
+
+            double scaledWidth = getScaledPaddleWidth();
+            double scaledHeight = getScaledPaddleHeight();
+
+            gc.drawImage(paddleImage, this.paddleX, this.paddleY, scaledWidth, scaledHeight);
+
+        } catch (Exception e) {
+            System.out.println("Lỗi tải ảnh paddle: " + e.getMessage());
+            double scaledWidth = getScaledPaddleWidth();
+            double scaledHeight = getScaledPaddleHeight();
+            gc.setFill(Color.RED);
+            gc.fillRect(this.paddleX, this.paddleY, scaledWidth, scaledHeight);
+        }
+    }
+    private double getScaledPaddleWidth() {
+        double scale = 1.45;
+        double scaledHeight = 14.0 * scale;
+        return scaledHeight * (6336.0 / 1008.0);
+    }
+
+    private double getScaledPaddleHeight() {
+        return 14.0 * 1.45;
+    }
+    private void drawFallbackPaddle(double x, double y, double width, double height) {
         this.gc.setFill(Color.web("#4FC3F7"));
         this.gc.fillRect(x, y, width, height);
         this.gc.setFill(Color.web("#FF6D00"));
