@@ -62,7 +62,24 @@ public class Ball {
 
         }
     }
+    public boolean checkSideCollisionWithPaddle(Rect paddleRect) {
+        if (this.isRemoved) return false;
 
+        double paddleLeft = paddleRect.getX();
+        double paddleRight = paddleRect.getX() + paddleRect.getWidth();
+        double paddleTop = paddleRect.getY();
+        double paddleBottom = paddleRect.getY() + paddleRect.getHeight();
+
+        boolean leftCollision = checkContinuousCollision(
+                paddleLeft - this.radius, paddleTop, this.radius, paddleRect.getHeight(), true
+        );
+
+        boolean rightCollision = checkContinuousCollision(
+                paddleRight, paddleTop, this.radius, paddleRect.getHeight(), true
+        );
+
+        return leftCollision || rightCollision;
+    }
     public void checkCollisionWithBoundaries(double left, double right, double top, double bottom) {
         if (this.x - this.radius <= left) {
             this.x = left + this.radius;
