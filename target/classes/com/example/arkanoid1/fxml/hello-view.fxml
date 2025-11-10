@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.paint.LinearGradient?>
+<?import javafx.scene.paint.Stop?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane prefHeight="700.0" prefWidth="520.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.arkanoid1.HelloController">
+
+    <!-- Menu Scene -->
+    <AnchorPane fx:id="menuScene" prefHeight="700.0" prefWidth="520.0" visible="true">
+        <children>
+            <Label layoutX="110.0" layoutY="80.0" prefHeight="120.0" prefWidth="300.0" text="ARKANOID" textAlignment="CENTER">
+                <font>
+                    <Font name="Arial Black" size="48.0" />
+                </font>
+                <textFill>
+                    <LinearGradient endX="1.0" endY="1.0">
+                        <stops>
+                            <Stop color="#ff6b6b" offset="0.0" />
+                            <Stop color="#ffa726" offset="0.5" />
+                            <Stop color="#ffeb3b" offset="1.0" />
+                        </stops>
+                    </LinearGradient>
+                </textFill>
+                <effect>
+                    <DropShadow color="#000000" radius="10.0" spread="0.3" />
+                </effect>
+            </Label>
+
+            <VBox layoutX="185.0" layoutY="250.0" spacing="25.0">
+                <Button fx:id="playButton" onAction="#playButtonAction" prefHeight="45.0" prefWidth="150.0" text="PLAY" />
+                <Button fx:id="helpButton" onAction="#helpButtonAction" prefHeight="45.0" prefWidth="150.0" text="HELP" />
+                <Button fx:id="scoresButton" onAction="#scoresButtonAction" prefHeight="45.0" prefWidth="150.0" text="SCORES" />
+            </VBox>
+        </children>
+    </AnchorPane>
+
+    <!-- Help Scene -->
+    <AnchorPane fx:id="helpScene" prefHeight="700.0" prefWidth="520.0" visible="false">
+        <children>
+            <Label layoutX="164.0" layoutY="50.0" text="HOW TO PLAY" textFill="WHITE">
+                <font>
+                    <Font name="Arial Black" size="24.0" />
+                </font>
+            </Label>
+
+            <VBox layoutX="60.0" layoutY="120.0" prefWidth="400.0" spacing="20.0">
+                <Label text="🎮 CONTROLS" textFill="#3498db">
+                    <font>
+                        <Font size="20.0" />
+                    </font>
+                </Label>
+                <Label text="• Move mouse to control paddle" textFill="#ecf0f1" wrapText="true" />
+                <Label text="• Click to release ball" textFill="#ecf0f1" wrapText="true" />
+
+                <Label text="🎯 OBJECTIVE" textFill="#e74c3c">
+                    <font>
+                        <Font size="20.0" />
+                    </font>
+                </Label>
+                <Label text="• Destroy all bricks to advance" textFill="#ecf0f1" wrapText="true" />
+                <Label text="• Complete 7 challenging levels" textFill="#ecf0f1" wrapText="true" />
+
+                <Label text="💡 TIPS" textFill="#f39c12">
+                    <font>
+                        <Font size="20.0" />
+                    </font>
+                </Label>
+                <Label text="• You have 3 shields" textFill="#ecf0f1" wrapText="true" />
+                <Label text="• Don't let the ball fall!" textFill="#ecf0f1" wrapText="true" />
+            </VBox>
+
+            <Button fx:id="returnButton1" layoutX="210.0" layoutY="600.0" onAction="#returnButton1Action" prefHeight="40.0" prefWidth="100.0" text="BACK" />
+        </children>
+    </AnchorPane>
+
+    <!-- Scores Scene -->
+    <AnchorPane fx:id="scoresScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #1a1a2e, #16213e);" visible="false">
+        <children>
+            <!-- Title - Căn giữa màn hình -->
+            <Label alignment="CENTER" layoutX="0.0" layoutY="80.0" prefWidth="520.0" text="🏆 HIGH SCORES" textFill="WHITE">
+                <font>
+                    <Font name="Arial Black" size="28.0" />
+                </font>
+                <effect>
+                    <DropShadow color="#3498db" radius="10.0" spread="0.2" />
+                </effect>
+            </Label>
+
+            <!-- Scores Container - Căn giữa màn hình -->
+            <VBox fx:id="scoresVBox" alignment="TOP_CENTER" layoutX="160.0" layoutY="130.0" prefHeight="400.0" prefWidth="200.0" spacing="3.0" style="-fx-background-color: transparent;" />
+
+            <!-- Back Button - Căn giữa màn hình -->
+            <Button fx:id="returnButton2" layoutX="210.0" layoutY="580.0" onAction="#returnButton2Action" prefHeight="45.0" prefWidth="100.0" style="-fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b); -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 5, 0, 0, 2);" text="BACK">
+                <effect>
+                    <DropShadow color="#000000" radius="5.0" />
+                </effect>
+            </Button>
+        </children>
+    </AnchorPane>
+
+    <!-- Playing Scene -->
+    <AnchorPane fx:id="playingScene" prefHeight="700.0" prefWidth="520.0" visible="false">
+        <children>
+            <Canvas fx:id="gameCanvas" height="700.0" width="520.0" />
+
+            <!-- Game Info Panel -->
+            <Rectangle arcHeight="0.0" arcWidth="0.0" fill="rgba(0,0,0,0.7)" height="40.0" layoutX="0.0" layoutY="0.0" width="520.0" />
+
+            <Label fx:id="scoreLabel" layoutX="20.0" layoutY="10.0" text="SCORE: 0" textFill="#ffeb3b" />
+            <Label fx:id="livesLabel" layoutX="400.0" layoutY="10.0" text="SHIELDS: 3" textFill="#ff6b6b" />
+            <Label layoutX="218.0" layoutY="10.0" text="LEVEL: 1" textFill="#3498db" />
+
+            <!-- Pause Button -->
+            <Button fx:id="pauseButton" layoutX="480.0" layoutY="5.0" onAction="#pauseGame" prefHeight="30.0" prefWidth="30.0">
+                <graphic>
+                    <ImageView fx:id="pauseIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true" />
+                </graphic>
+            </Button>
+
+            <!-- Paddle -->
+            <Rectangle fx:id="paddle" arcHeight="10.0" arcWidth="10.0" height="14.0" layoutX="216.0" layoutY="650.0" width="88.0" />
+
+            <!-- Brick Grid -->
+            <GridPane fx:id="brickGrid" hgap="2.0" layoutX="10.0" layoutY="50.0" prefHeight="258.0" prefWidth="500.0" vgap="2.0">
+                <columnConstraints>
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                    <ColumnConstraints prefWidth="44.0" />
+                </columnConstraints>
+                <rowConstraints>
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                    <RowConstraints prefHeight="20" />
+                </rowConstraints>
+            </GridPane>
+
+            <!-- Pause Menu -->
+            <AnchorPane fx:id="pauseMenu" layoutX="0" layoutY="0" prefHeight="700.0" prefWidth="520.0" visible="false">
+                <children>
+                    <VBox alignment="CENTER" layoutX="185.0" layoutY="300.0" spacing="20.0">
+                        <Button fx:id="resumeButton" onAction="#resumeGame" prefHeight="45" prefWidth="150" text="RESUME" />
+                        <Button fx:id="mainMenuButton" onAction="#backToMainMenu" prefHeight="45" prefWidth="150" text="MAIN MENU" />
+                        <Button fx:id="pauseQuitButton" onAction="#quitGame" prefHeight="45" prefWidth="150" text="QUIT" />
+                    </VBox>
+                </children>
+            </AnchorPane>
+        </children>
+    </AnchorPane>
+
+    <!-- Game Over Scene -->
+    <AnchorPane fx:id="gameOverScene" prefHeight="700.0" prefWidth="520.0" style="-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);" visible="false">
+        <children>
+            <!-- Background - Căn giữa và cân đối 2 bên -->
+            <Rectangle arcHeight="30.0" arcWidth="30.0" fill="rgba(0,0,0,0.8)" height="350.0" layoutX="85.0" layoutY="150.0" stroke="#e74c3c" strokeWidth="3.0" width="350.0">
+                <effect>
+                    <DropShadow color="#000000" radius="20.0" />
+                </effect>
+            </Rectangle>
+
+            <!-- Title - Căn giữa màn hình -->
+            <Label fx:id="gameOverTitleLabel" alignment="CENTER" layoutX="0.0" layoutY="180.0" prefWidth="520.0" text="GAME OVER" textFill="#e74c3c">
+                <font>
+                    <Font name="Arial Black" size="32.0" />
+                </font>
+                <effect>
+                    <DropShadow color="#000000" radius="10.0" />
+                </effect>
+            </Label>
+
+            <!-- Score - Căn giữa màn hình -->
+            <Label fx:id="gameOverScoreLabel" alignment="CENTER" layoutX="0.0" layoutY="250.0" prefWidth="520.0" text="SCORE: 0" textFill="#ffeb3b">
+                <font>
+                    <Font size="24.0" />
+                </font>
+                <effect>
+                    <DropShadow color="#000000" radius="5.0" />
+                </effect>
+            </Label>
+
+            <!-- Buttons Container - Căn giữa màn hình -->
+            <VBox alignment="CENTER" layoutX="185.0" layoutY="320.0" spacing="15.0">
+                <Button fx:id="gameOverRestartButton" onAction="#gameOverRestartAction" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="PLAY AGAIN">
+                    <effect>
+                        <DropShadow color="#000000" radius="5.0" />
+                    </effect>
+                </Button>
+                <Button fx:id="gameOverMenuButton" onAction="#gameOverMenuAction" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="MAIN MENU">
+                    <effect>
+                        <DropShadow color="#000000" radius="5.0" />
+                    </effect>
+                </Button>
+            </VBox>
+        </children>
+    </AnchorPane>
+
+    <!-- Effects -->
+    <ImageView fx:id="thunderEffect" fitHeight="500.0" fitWidth="520.0" opacity="0.0" visible="false" />
+    <Label fx:id="levelTransitionLabel" layoutX="180.0" layoutY="300.0" text="LEVEL 1" textFill="white" visible="false" />
+</AnchorPane>
