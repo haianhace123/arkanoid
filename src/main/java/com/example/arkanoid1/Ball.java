@@ -23,7 +23,6 @@ public class Ball {
         this.isRemoved = false;
     }
 
-
     public boolean checkCollisionWithWall(Wall wall) {
         if (wall.isRemoved || wall.isExploding) {
             return false;
@@ -195,3 +194,4 @@ public class Ball {
         this.y += this.ySpeed;
     }
 }
+
