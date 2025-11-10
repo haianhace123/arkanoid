@@ -39,9 +39,12 @@
             </Label>
 
             <VBox layoutX="185.0" layoutY="250.0" spacing="25.0">
-                <Button fx:id="playButton" onAction="#playButtonAction" prefHeight="45.0" prefWidth="150.0" text="PLAY" />
-                <Button fx:id="helpButton" onAction="#helpButtonAction" prefHeight="45.0" prefWidth="150.0" text="HELP" />
-                <Button fx:id="scoresButton" onAction="#scoresButtonAction" prefHeight="45.0" prefWidth="150.0" text="SCORES" />
+                <Button fx:id="playButton" onAction="#playButtonAction" onMouseEntered="#onButtonHover"
+                        onMouseExited="#onButtonExit" prefHeight="45.0" prefWidth="150.0" text="PLAY" />
+                <Button fx:id="helpButton" onAction="#helpButtonAction" onMouseEntered="#onButtonHover"
+                        onMouseExited="#onButtonExit" prefHeight="45.0" prefWidth="150.0" text="HELP" />
+                <Button fx:id="scoresButton" onAction="#scoresButtonAction" onMouseEntered="#onButtonHover"
+                        onMouseExited="#onButtonExit" prefHeight="45.0" prefWidth="150.0" text="SCORES" />
             </VBox>
         </children>
     </AnchorPane>
@@ -123,7 +126,8 @@
             <Label layoutX="218.0" layoutY="10.0" text="LEVEL: 1" textFill="#3498db" />
 
             <!-- Pause Button -->
-            <Button fx:id="pauseButton" layoutX="480.0" layoutY="5.0" onAction="#pauseGame" prefHeight="30.0" prefWidth="30.0">
+            <Button fx:id="pauseButton" layoutX="480.0" layoutY="5.0" onAction="#pauseGame" onMouseEntered="#onButtonHover"
+                    onMouseExited="#onButtonExit" prefHeight="30.0" prefWidth="30.0">
                 <graphic>
                     <ImageView fx:id="pauseIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true" />
                 </graphic>
@@ -168,9 +172,12 @@
             <AnchorPane fx:id="pauseMenu" layoutX="0" layoutY="0" prefHeight="700.0" prefWidth="520.0" visible="false">
                 <children>
                     <VBox alignment="CENTER" layoutX="185.0" layoutY="300.0" spacing="20.0">
-                        <Button fx:id="resumeButton" onAction="#resumeGame" prefHeight="45" prefWidth="150" text="RESUME" />
-                        <Button fx:id="mainMenuButton" onAction="#backToMainMenu" prefHeight="45" prefWidth="150" text="MAIN MENU" />
-                        <Button fx:id="pauseQuitButton" onAction="#quitGame" prefHeight="45" prefWidth="150" text="QUIT" />
+                        <Button fx:id="resumeButton" onAction="#resumeGame" onMouseEntered="#onButtonHover"
+                                onMouseExited="#onButtonExit" prefHeight="45" prefWidth="150" text="RESUME" />
+                        <Button fx:id="mainMenuButton" onAction="#backToMainMenu" onMouseEntered="#onButtonHover"
+                                onMouseExited="#onButtonExit" prefHeight="45" prefWidth="150" text="MAIN MENU" />
+                        <Button fx:id="pauseQuitButton" onAction="#quitGame" onMouseEntered="#onButtonHover"
+                                onMouseExited="#onButtonExit" prefHeight="45" prefWidth="150" text="QUIT" />
                     </VBox>
                 </children>
             </AnchorPane>
@@ -209,12 +216,14 @@
 
             <!-- Buttons Container - Căn giữa màn hình -->
             <VBox alignment="CENTER" layoutX="185.0" layoutY="320.0" spacing="15.0">
-                <Button fx:id="gameOverRestartButton" onAction="#gameOverRestartAction" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="PLAY AGAIN">
+                <Button fx:id="gameOverRestartButton" onAction="#gameOverRestartAction" onMouseEntered="#onButtonHover"
+                        onMouseExited="#onButtonExit" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="PLAY AGAIN">
                     <effect>
                         <DropShadow color="#000000" radius="5.0" />
                     </effect>
                 </Button>
-                <Button fx:id="gameOverMenuButton" onAction="#gameOverMenuAction" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="MAIN MENU">
+                <Button fx:id="gameOverMenuButton" onAction="#gameOverMenuAction" onMouseEntered="#onButtonHover"
+                        onMouseExited="#onButtonExit" prefHeight="40.0" prefWidth="150.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" text="MAIN MENU">
                     <effect>
                         <DropShadow color="#000000" radius="5.0" />
                     </effect>
