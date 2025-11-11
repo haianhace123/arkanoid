@@ -73,7 +73,7 @@
                     </font>
                 </Label>
                 <Label text="• Destroy all bricks to advance" textFill="#ecf0f1" wrapText="true" />
-                <Label text="• Complete 7 challenging levels" textFill="#ecf0f1" wrapText="true" />
+                <Label text="• Complete 8 challenging levels" textFill="#ecf0f1" wrapText="true" />
 
                 <Label text="💡 TIPS" textFill="#f39c12">
                     <font>
