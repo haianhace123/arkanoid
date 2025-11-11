@@ -19,7 +19,7 @@ Group 16 - Class INT2204 1
 This is a classic Arkanoid game developed in Java as a final project for Object-Oriented Programming course. The project demonstrates the implementation of OOP principles and design patterns.
 
 **Key features:**
-1. The game is developed using Java 17+ with JavaFX for GUI.
+1. The game is developed using Java 25 with JavaFX for GUI.
 2. Implements core OOP principles: Encapsulation, Inheritance, Polymorphism, and Abstraction.
 3. Applies multiple design patterns: Singleton, Factory Method, Strategy, Observer, and State.
 4. Features multithreading for smooth gameplay and responsive UI.
@@ -56,10 +56,9 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 The game uses multiple threads to ensure smooth performance:
 
-1. **Game Loop Thread**: Updates game logic at 60 FPS
-2. **Rendering Thread**: Handles graphics rendering (EDT for JavaFX Application Thread)
-3. **Audio Thread Pool**: Plays sound effects asynchronously
-4. **I/O Thread**: Handles save/load operations without blocking UI
+1. **Game Loop Thread**: Updates game logic and render at 100fps
+2. **Audio Thread Pool**: Plays sound effects asynchronously
+3. **I/O Thread**: Handles save/load operations without blocking UI
 
 ---
 
