@@ -95,10 +95,17 @@ Use the mouse to play the game
 | 🛡️ | Shield | Increase 1 shield point |
 
 ### Scoring System
-- Normal Brick: 100 points
-- Strong Brick: 300 points
-- Explosive Brick: 500 points + nearby bricks
-- Power-up Collection: 50 points
+Red brick : 100 points
+Blue brick : 80 points
+Green brick : 70 points
+Yellow brick : 60 points
+Orange brick : 90 points
+Pink brick : 85 points
+Silver brick : 110 points
+Black brick : 120 points
+Gray brick : 50 points
+Boss: 5000 points
+
 
 ---
 
