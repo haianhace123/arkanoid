@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Objects;
+import javafx.util.Duration;
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
@@ -32,6 +33,7 @@ import javafx.scene.effect.GaussianBlur;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.AudioClip;
 import java.net.URL;
 
 
@@ -118,13 +120,12 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 1.0;
+    private double BALL_SPEED = 11.0;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
     private Boss boss;
     private int boss_hp = 100;
-    private MediaPlayer backgroundPlayer;
     private long previousTime = 0;
     private double accumulator = 0.0;
     private static final double POWERUP_DROP_RATE = 1;
@@ -156,6 +157,10 @@ public class HelloController {
     private javafx.scene.media.Media gunLoadMedia;
     private javafx.scene.media.Media gunShotMedia;
     private javafx.scene.media.Media brickHitMedia;
+    private BackgroundMusic backgroundMusic;
+    private BackgroundMusic inGameMusic;
+    private javafx.scene.media.AudioClip powerupSound;
+    private javafx.scene.media.MediaPlayer gameOverMusic;
 
     private double getScaledPaddleX() {
         return paddleX + (actualPaddleWidth - getScaledPaddleWidth()) / 2;
@@ -178,9 +183,6 @@ public class HelloController {
             blur.setInput(darken);
             gameCanvas.setEffect(blur);
         }
-        if (backgroundPlayer != null) {
-            backgroundPlayer.pause();
-        }
     }
 
     @FXML
@@ -194,9 +196,6 @@ public class HelloController {
             javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.millis(100));
             delay.setOnFinished(e -> gameLoop.start());
             delay.play();
-            if (backgroundPlayer != null) {
-                backgroundPlayer.play();
-            }
         }
     }
 
@@ -210,18 +209,20 @@ public class HelloController {
         isPaused = false;
         if (gameLoop != null) gameLoop.stop();
         gameCanvas.setEffect(null);
+        if (inGameMusic != null) inGameMusic.stop();
+        if (backgroundMusic != null) backgroundMusic.play();
     }
 
     private void playClickSound() {
         try {
             javafx.scene.media.Media clickMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/clickSound.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/clickSound.mp3")).toExternalForm()
             );
             javafx.scene.media.MediaPlayer player = new javafx.scene.media.MediaPlayer(clickMedia);
             player.setVolume(0.7); // nhẹ hơn 1 chút nghe tự nhiên hơn
             player.play();
         } catch (Exception e) {
-            System.out.println("⚠ Không thể phát click.wav");
+            System.out.println("⚠ Không thể phát click.mp3");
         }
     }
     private void loseHealth(int amount) {
@@ -256,7 +257,9 @@ public class HelloController {
                 gameOverRestartButton.setDisable(false);
             if (gameOverMenuButton != null)
                 gameOverMenuButton.setDisable(false);
-
+            if (inGameMusic != null) inGameMusic.stop();
+            if (gameOverMusic != null) gameOverMusic.seek(Duration.ZERO);
+            if (gameOverMusic != null) gameOverMusic.play();
             checkHighScore();
         }
     }
@@ -346,16 +349,6 @@ public class HelloController {
         this.loadScores();
         this.initializeStarParticles();
         resetBallsToPaddle();
-        URL musicUrl = getClass().getResource("/com/example/arkanoid1/Sound/BackgroundMusic.mp3");
-        if (musicUrl != null) {
-            Media media = new Media(musicUrl.toExternalForm());
-            backgroundPlayer = new MediaPlayer(media);
-            backgroundPlayer.setVolume(0.3);
-            backgroundPlayer.setCycleCount(MediaPlayer.INDEFINITE);
-            backgroundPlayer.play();
-        } else {
-            System.out.println("⚠ Không tìm thấy file nhạc");
-        }
         try {
             Image bgImage = new Image(Objects.requireNonNull(
                     getClass().getResource("/com/example/arkanoid1/images/menuBackground.gif")).toExternalForm()
@@ -414,39 +407,70 @@ public class HelloController {
             System.out.println("⚠ Không thể tải background: " + e.getMessage());
         }
         try {
+            backgroundMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/menuMusic.mp3");
+            backgroundMusic.setVolume(0.6);
+            inGameMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/inGameMusic.mp3");
+        } catch (Exception e) {
+            System.out.println("⚠ Lỗi khởi tạo nhạc: " + e.getMessage());
+        }
+
+        if (backgroundMusic != null) {
+            backgroundMusic.play();
+        }
+        try {
             javafx.scene.media.Media bruhMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/bruh.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/lostShield.mp3")).toExternalForm()
             );
             bruhSound = new javafx.scene.media.MediaPlayer(bruhMedia);
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải âm thanh bruh.wav");
+            System.out.println("⚠ Không thể tải âm thanh lostShield.mp3");
         }
         try {
             javafx.scene.media.Media clickMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/clickSound.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/clickSound.mp3")).toExternalForm()
             );
             clickSound = new javafx.scene.media.MediaPlayer(clickMedia);
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải âm thanh click.wav");
+            System.out.println("⚠ Không thể tải âm thanh click.mp3");
         }
         try {
             gunLoadMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/gunLoad.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/gunLoad.mp3")).toExternalForm()
             );
             gunShotMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/gun-shot.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/gun-shot.mp3")).toExternalForm()
             );
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải gunLoad.wav hoặc gun-shot.wav");
+            System.out.println("⚠ Không thể tải gunLoad.mp3 hoặc gun-shot.mp3");
         }
         try {
             brickHitMedia = new javafx.scene.media.Media(
-                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/brickHit.wav")).toExternalForm()
+                    Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/brickHit.mp3")).toExternalForm()
             );
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải brickHit.wav");
+            System.out.println("⚠ Không thể tải brickHit.mp3");
         }
-
+        try {
+            Media media = new Media(
+                    Objects.requireNonNull(
+                            getClass().getResource("/com/example/arkanoid1/Sound/gameOver.mp3")
+                    ).toExternalForm()
+            );
+            gameOverMusic = new MediaPlayer(media);
+            gameOverMusic.setVolume(0.7);
+            gameOverMusic.setCycleCount(1);
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải gameOver.mp3: " + e.getMessage());
+        }
+        try {
+            powerupSound = new AudioClip(
+                    Objects.requireNonNull(
+                            getClass().getResource("/com/example/arkanoid1/Sound/powerup.mp3")
+                    ).toExternalForm()
+            );
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải powerup.mp3");
+        }
 
         setupStyles();
         this.helpScene.setVisible(false);
@@ -467,6 +491,9 @@ public class HelloController {
 
     @FXML
     private void gameOverRestartAction() {
+        if (inGameMusic != null) {
+            inGameMusic.play();
+        }
         this.startGame();
         isGameStarting = true;
         showThunderEffect(() -> {
@@ -477,6 +504,8 @@ public class HelloController {
     @FXML
     private void gameOverMenuAction() {
         this.showMenu();
+        if (inGameMusic != null) inGameMusic.stop();
+        if (backgroundMusic != null) backgroundMusic.play();
     }
     private Ball createNewBall(double x, double y, double xSpeed, double ySpeed) {
         return new Ball(x, y, xSpeed, ySpeed);
@@ -616,6 +645,8 @@ public class HelloController {
             playingScene.setVisible(true);
             isGameStarting = false;
         });
+        if (backgroundMusic != null) backgroundMusic.stop();
+        if (inGameMusic != null) inGameMusic.play();
     }
 
     @FXML
@@ -698,6 +729,7 @@ public class HelloController {
         isPaused = false;
         this.startGameLoop();
         this.playingScene.requestFocus();
+
     }
 
     private void showMenu() {
@@ -1058,6 +1090,9 @@ public class HelloController {
                         showBuffText("💣 DEFUSED!");
                     }
                 }
+                if (!"bomb".equals(item.getEffect()) && powerupSound != null) {
+                    powerupSound.play();
+                }
                 item.deactivate();
                 itemList.remove(i);
             }
@@ -1351,7 +1386,7 @@ public class HelloController {
         }
 
         double gunWidth = 12;
-        double gunHeight = 12;
+        double gunHeight = 10;
         double gunY = paddleY - gunHeight + 4;
 
         double leftGunX = paddleX - gunWidth / 2 - 4;
