@@ -6,18 +6,18 @@ import javafx.scene.paint.Color;
 
 public class Item {
     private double x, y;
-    private double dy = 2.8;
-    private boolean active = true;
-    private String effect; // hiệu ứng thật sẽ kích hoạt
-    private String type;   // loại hiển thị (powerItem / secretBox / health)
+    private double size = 20;
     private Image img;
+    private String type;
+    private boolean active = true;
+    private double dy = 2.8;
+    private String effect;
 
     public Item(double x, double y, String type) {
         this.x = x;
         this.y = y;
         this.type = type;
-        this.effect = generateEffect(type); // tạo hiệu ứng ẩn phù hợp
-
+        this.effect = generateEffect(type);
         try {
             switch (type) {
                 case "health" -> img = new Image(getClass().getResource("/com/example/arkanoid1/images/healthItem.gif").toExternalForm());
@@ -33,8 +33,6 @@ public class Item {
             System.out.println("⚠ Không tìm thấy ảnh cho item: " + type);
         }
     }
-
-    /** Random hiệu ứng ẩn dựa trên loại item */
     private String generateEffect(String type) {
         switch (type) {
             case "powerItem" -> {
@@ -60,7 +58,6 @@ public class Item {
 
     public void render(GraphicsContext gc) {
         if (!active) return;
-
         double size = type.equals("bombItem") ? 36 : 24; // 💣 bom to hơn rõ rệt
         double half = size / 2;
 

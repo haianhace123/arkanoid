@@ -14,6 +14,7 @@ import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.layout.Pane;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -29,6 +30,10 @@ import javafx.scene.image.ImageView;
 import org.jetbrains.annotations.NotNull;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import java.net.URL;
+
 
 public class HelloController {
     @FXML
@@ -113,10 +118,15 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 10.0;
+    private double BALL_SPEED = 1.0;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
+    private Boss boss;
+    private int boss_hp = 100;
+    private MediaPlayer backgroundPlayer;
+    private long previousTime = 0;
+    private double accumulator = 0.0;
     private static final double POWERUP_DROP_RATE = 1;
     private double actualPaddleWidth = 70.0;
     private double actualPaddleHeight = 14.0;
@@ -168,6 +178,9 @@ public class HelloController {
             blur.setInput(darken);
             gameCanvas.setEffect(blur);
         }
+        if (backgroundPlayer != null) {
+            backgroundPlayer.pause();
+        }
     }
 
     @FXML
@@ -181,6 +194,9 @@ public class HelloController {
             javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.millis(100));
             delay.setOnFinished(e -> gameLoop.start());
             delay.play();
+            if (backgroundPlayer != null) {
+                backgroundPlayer.play();
+            }
         }
     }
 
@@ -195,6 +211,7 @@ public class HelloController {
         if (gameLoop != null) gameLoop.stop();
         gameCanvas.setEffect(null);
     }
+
     private void playClickSound() {
         try {
             javafx.scene.media.Media clickMedia = new javafx.scene.media.Media(
@@ -329,6 +346,16 @@ public class HelloController {
         this.loadScores();
         this.initializeStarParticles();
         resetBallsToPaddle();
+        URL musicUrl = getClass().getResource("/com/example/arkanoid1/Sound/BackgroundMusic.mp3");
+        if (musicUrl != null) {
+            Media media = new Media(musicUrl.toExternalForm());
+            backgroundPlayer = new MediaPlayer(media);
+            backgroundPlayer.setVolume(0.3);
+            backgroundPlayer.setCycleCount(MediaPlayer.INDEFINITE);
+            backgroundPlayer.play();
+        } else {
+            System.out.println("⚠ Không tìm thấy file nhạc");
+        }
         try {
             Image bgImage = new Image(Objects.requireNonNull(
                     getClass().getResource("/com/example/arkanoid1/images/menuBackground.gif")).toExternalForm()
@@ -347,6 +374,44 @@ public class HelloController {
             pauseIcon.setImage(pauseImg);
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải ảnh pause: " + e.getMessage());
+        }
+        playingScene.setOnKeyPressed(event -> {
+            switch (event.getCode()) {
+                case P:
+                case ESCAPE:
+                    if (isPaused) {
+                        resumeGame();
+                    } else {
+                        pauseGame();
+                    }
+                    break;
+            }
+        });
+        try {
+            Image bgImage = new Image(Objects.requireNonNull(
+                    getClass().getResource("/com/example/arkanoid1/images/menuBackground.gif")).toExternalForm()
+            );
+            ImageView bgView = new ImageView(bgImage);
+            bgView.fitWidthProperty().bind(helpScene.widthProperty());
+            bgView.fitHeightProperty().bind(helpScene.heightProperty());
+            bgView.setPreserveRatio(false);
+            bgView.setOpacity(0.9);
+            helpScene.getChildren().add(0, bgView);
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải background: " + e.getMessage());
+        }
+        try {
+            Image bgImage = new Image(Objects.requireNonNull(
+                    getClass().getResource("/com/example/arkanoid1/images/menuBackground.gif")).toExternalForm()
+            );
+            ImageView bgView = new ImageView(bgImage);
+            bgView.fitWidthProperty().bind(scoresScene.widthProperty());
+            bgView.fitHeightProperty().bind(scoresScene.heightProperty());
+            bgView.setPreserveRatio(false);
+            bgView.setOpacity(0.9);
+            scoresScene.getChildren().add(0, bgView);
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải background: " + e.getMessage());
         }
         try {
             javafx.scene.media.Media bruhMedia = new javafx.scene.media.Media(
@@ -392,6 +457,13 @@ public class HelloController {
         this.menuScene.setVisible(true);
     }
 
+    private void setupGameOverScene() {
+        gameOverTitleLabel.setStyle("-fx-text-fill: #FFD700; -fx-font-size: 36px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, rgba(255,215,0,0.8), 10, 0.5, 0, 0);");
+        gameOverScoreLabel.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 24px; -fx-font-weight: bold;");
+
+        gameOverRestartButton.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        gameOverMenuButton.setStyle("-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+    }
 
     @FXML
     private void gameOverRestartAction() {
@@ -431,6 +503,7 @@ public class HelloController {
             activeBalls.add(newBall);
         }
     }
+
     private void activateShootingBuff() {
         // 🔊 Phát âm thanh load đạn
         if (gunLoadMedia != null) {
@@ -499,6 +572,7 @@ public class HelloController {
             createMultiBalls(ball);
         }
     }
+
     private void startPaddleTransform(double newScale) {
         targetPaddleScale = newScale;
         paddleTransformStart = System.currentTimeMillis();
@@ -614,7 +688,6 @@ public class HelloController {
         this.explosionEffects.clear();
         this.itemList.clear();
         this.generateWalls(this.round);
-
         this.menuScene.setVisible(false);
         this.helpScene.setVisible(false);
         this.scoresScene.setVisible(false);
@@ -736,6 +809,7 @@ public class HelloController {
         };
         this.gameLoop.start();
     }
+
 
     private void generateWalls(int stage) {
         this.brickList.clear();
@@ -863,6 +937,15 @@ public class HelloController {
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
             this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 8) {
+            boss = new Boss(180, 100, 150, 75, boss_hp, "/com/example/arkanoid1/images/boss.gif" // path GIF
+            );
+
+            if (!playingScene.getChildren().contains(boss.bossView)) {
+                playingScene.getChildren().add(boss.bossView);
+            }
+
+            updateBrickGrid();
         }
 
         this.updateBrickGrid();
@@ -881,6 +964,7 @@ public class HelloController {
     private void updateBrickGrid() {
         this.brickGrid.getChildren().clear();
         Wall[][] gridMap = new Wall[13][11];
+        int remaining = 0;
 
         for (Wall wall : this.brickList) {
             if (!wall.isRemoved) {
@@ -889,23 +973,20 @@ public class HelloController {
                 if (col >= 0 && col < 11 && row >= 0 && row < 13) {
                     gridMap[row][col] = wall;
                 }
+                remaining++;
             }
+        }
+
+        if (boss != null && !boss.isRemoved) {
+            remaining++;
         }
 
         for (int row = 0; row < 13; ++row) {
             for (int col = 0; col < 11; ++col) {
-                Wall wall = gridMap[row][col];
-                if (wall != null && !wall.isRemoved) {
-                    Rectangle rect = new Rectangle(44.0, 20.0);
-                    rect.setFill(Color.TRANSPARENT);
-                    rect.setStroke(Color.TRANSPARENT);
-                    this.brickGrid.add(rect, col, row);
-                } else {
-                    Rectangle rect = new Rectangle(44.0, 20.0);
-                    rect.setFill(Color.TRANSPARENT);
-                    rect.setStroke(Color.TRANSPARENT);
-                    this.brickGrid.add(rect, col, row);
-                }
+                Rectangle rect = new Rectangle(44.0, 20.0);
+                rect.setFill(Color.TRANSPARENT);
+                rect.setStroke(Color.TRANSPARENT);
+                this.brickGrid.add(rect, col, row);
             }
         }
     }
@@ -1018,6 +1099,9 @@ public class HelloController {
             } else {
                 ball.update();
                 ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
+                if (boss != null) {
+                    ball.checkCollisionWithBoss(boss);
+                }
                 handleBallCollisions(ball);
 
                 if (ball.isRemoved) {
@@ -1091,6 +1175,7 @@ public class HelloController {
         }
 
         boolean allDestroyed = true;
+
         for (Wall w : this.brickList) {
             if (!w.isRemoved) {
                 allDestroyed = false;
@@ -1098,24 +1183,42 @@ public class HelloController {
             }
         }
 
+
+        if (boss != null && !boss.isRemoved) {
+            allDestroyed = false;
+        }
+
+        for (Wall w : this.brickList) {
+            if (!w.isRemoved) {
+                allDestroyed = false;
+                break;
+            }
+        }
+
+        if (boss != null && !boss.isRemoved) {
+            allDestroyed = false;
+        }
+
+
         if (allDestroyed && !isTransitioning) {
             isTransitioning = true;
             ++this.round;
-
-            if (this.round <= 7) {
+            if (this.round <= 8) {
+                if (this.round == 2) {
+                    isGameStarting = true;
+                }
                 resetBallsToPaddle();
                 this.itemList.clear();
                 this.explosionEffects.clear();
-                resetAllBuffs();
+                this.generateWalls(this.round);
 
-                // ⚡ Gọi hiệu ứng chuyển level trước khi tạo tường mới
                 showThunderEffect(() -> {
-                    generateWalls(this.round);
                     isTransitioning = false;
+                    if (this.round == 2) {
+                        isGameStarting = false;
+                    }
                 });
-
             } else {
-                // Khi qua level 7 -> Win
                 this.gameOver = true;
                 this.playingScene.setVisible(false);
                 this.gameOverScene.setVisible(true);
@@ -1130,7 +1233,6 @@ public class HelloController {
                     this.gameOverRestartButton.setDisable(false);
                 if (this.gameOverMenuButton != null)
                     this.gameOverMenuButton.setDisable(false);
-
                 this.checkHighScore();
             }
         }
@@ -1248,8 +1350,8 @@ public class HelloController {
         if (ball.checkSideCollisionWithPaddle(paddleRect)) {
         }
 
-        double gunWidth = 16;
-        double gunHeight = 20;
+        double gunWidth = 12;
+        double gunHeight = 12;
         double gunY = paddleY - gunHeight + 4;
 
         double leftGunX = paddleX - gunWidth / 2 - 4;
@@ -1294,7 +1396,6 @@ public class HelloController {
             if (ball.checkCollisionWithWall(earliestHitWall)) {
                 if (!earliestHitWall.isRemoved && !earliestHitWall.isExploding) {
                     earliestHitWall.takeDamage();
-
                     if (brickHitMedia != null) {
                         javafx.scene.media.MediaPlayer brickSound = new javafx.scene.media.MediaPlayer(brickHitMedia);
                         brickSound.setVolume(0.6);
@@ -1444,6 +1545,7 @@ public class HelloController {
         for (Item item : itemList) {
             item.render(gc);
         }
+
         for (Bullet bullet : bullets) {
             bullet.render(gc);
         }
@@ -1455,6 +1557,7 @@ public class HelloController {
 
         renderHealthOverlay();
     }
+
     private void drawSpaceship(double x, double y, double width, double height) {
         try {
             String imagePath = "/com/example/arkanoid1/images/paddle.png";
@@ -1464,6 +1567,7 @@ public class HelloController {
 
             double scaledWidth = getScaledPaddleWidth();
             double scaledHeight = getScaledPaddleHeight();
+
             if (paddleBlinking) {
                 long elapsed = System.currentTimeMillis() - blinkStartTime;
                 double blinkPhase = (elapsed / 100.0) % 2; // nháy 10 lần/giây
@@ -1513,6 +1617,7 @@ public class HelloController {
 
     private double getScaledPaddleHeight() {
         return actualPaddleHeight;
+
     }
     private void drawFallbackPaddle(double x, double y, double width, double height) {
         this.gc.setFill(Color.web("#4FC3F7"));
@@ -1771,40 +1876,80 @@ public class HelloController {
 
         return tEntry;
     }
+    private double testBossCollision(Ball ball, Boss boss) {
+        double dx = ball.x - ball.prevX;
+        double dy = ball.y - ball.prevY;
+
+        double expandedLeft = boss.x - ball.radius;
+        double expandedRight = boss.x + boss.width + ball.radius;
+        double expandedTop = boss.y - ball.radius;
+        double expandedBottom = boss.y + boss.height + ball.radius;
+
+        double tEntryX, tExitX, tEntryY, tExitY;
+
+        if (dx > 0) {
+            tEntryX = (expandedLeft - ball.prevX) / dx;
+            tExitX = (expandedRight - ball.prevX) / dx;
+        } else if (dx < 0) {
+            tEntryX = (expandedRight - ball.prevX) / dx;
+            tExitX = (expandedLeft - ball.prevX) / dx;
+        } else {
+            tEntryX = Double.NEGATIVE_INFINITY;
+            tExitX = Double.POSITIVE_INFINITY;
+        }
+        if (dy > 0) {
+            tEntryY = (expandedTop - ball.prevY) / dy;
+            tExitY = (expandedBottom - ball.prevY) / dy;
+        } else if (dy < 0) {
+            tEntryY = (expandedBottom - ball.prevY) / dy;
+            tExitY = (expandedTop - ball.prevY) / dy;
+        } else {
+            tEntryY = Double.NEGATIVE_INFINITY;
+            tExitY = Double.POSITIVE_INFINITY;
+        }
+        double tEntry = Math.max(tEntryX, tEntryY);
+        double tExit = Math.min(tExitX, tExitY);
+
+        if (tEntry > tExit || tEntry < 0 || tEntry > 1) {
+            return -1;
+        }
+        return tEntry;
+    }
+
     private void showBuffText(String text) {
-        javafx.scene.text.Text popup = new javafx.scene.text.Text(text);
-        popup.setFill(Color.YELLOW);
-        popup.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-        popup.setX(paddleX + getScaledPaddleWidth()/2 - 50);
-        popup.setY(paddleY - 20);
+    javafx.scene.text.Text popup = new javafx.scene.text.Text(text);
+    popup.setFill(Color.YELLOW);
+    popup.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+    popup.setX(paddleX + getScaledPaddleWidth()/2 - 50);
+    popup.setY(paddleY - 20);
 
-        playingScene.getChildren().add(popup);
+    playingScene.getChildren().add(popup);
 
-        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(800), popup);
-        fade.setFromValue(1);
-        fade.setToValue(0);
-        fade.setOnFinished(e -> playingScene.getChildren().remove(popup));
-        fade.play();
+    javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(800), popup);
+    fade.setFromValue(1);
+    fade.setToValue(0);
+    fade.setOnFinished(e -> playingScene.getChildren().remove(popup));
+    fade.play();
     }
     /**
-     * Reset toàn bộ hiệu ứng buff (paddle, shooting, speed...) về trạng thái ban đầu.
-     */
+    * Reset toàn bộ hiệu ứng buff (paddle, shooting, speed...) về trạng thái ban đầu.
+    */
     private void resetAllBuffs() {
-        shootingActive = false;
-        shootingEndTime = 0;
-        bullets.clear();
+    shootingActive = false;
+    shootingEndTime = 0;
+    bullets.clear();
 
-        isPaddleExpanded = false;
-        expandEndTime = 0;
-        isPaddleShrunk = false;
-        shrinkEndTime = 0;
-        paddleScale = 1.45;
-        targetPaddleScale = 1.45;
-        paddleBlinking = false;
+    isPaddleExpanded = false;
+    expandEndTime = 0;
+    isPaddleShrunk = false;
+    shrinkEndTime = 0;
+    paddleScale = 1.45;
+    targetPaddleScale = 1.45;
+    paddleBlinking = false;
 
-        isSpeedBuffActive = false;
-        BALL_SPEED = 11.0;
-        originalBallSpeed = 0;
+    isSpeedBuffActive = false;
+    BALL_SPEED = 11.0;
+    originalBallSpeed = 0;
     }
-
 }
+

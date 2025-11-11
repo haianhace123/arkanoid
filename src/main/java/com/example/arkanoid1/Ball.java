@@ -31,6 +31,15 @@ public class Ball {
         return checkContinuousCollision(wall.x, wall.y, wall.getWidth(), wall.getHeight(), true);
     }
 
+    public boolean checkCollisionWithBoss(Boss boss) {
+        if (boss == null || boss.isRemoved) return false;
+
+        boolean collided = checkContinuousCollision(boss.x, boss.y, boss.width, boss.height, true);
+        if (collided) {
+            boss.takeDamage(1);
+        }
+        return collided;
+    }
 
     public void checkCollisionWithShip(Rect shipRect) {
         if (this.isRemoved) return;
@@ -185,3 +194,4 @@ public class Ball {
         this.y += this.ySpeed;
     }
 }
+
