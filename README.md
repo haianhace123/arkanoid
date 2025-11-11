@@ -4,7 +4,11 @@
 
 \## Author
 
+
+
 Group 16 - Class INT2204 1
+
+
 
 1\. Lê Hải Anh - 24022607
 
@@ -28,13 +32,15 @@ Group 16 - Class INT2204 1
 
 \## Description
 
+
+
 This is a classic Arkanoid game developed in Java as a final project for Object-Oriented Programming course. The project demonstrates the implementation of OOP principles and design patterns.
 
 
 
 \*\*Key features:\*\*
 
-1\. The game is developed using Java 25+ with JavaFX for GUI.
+1\. The game is developed using Java 17+ with JavaFX for GUI.
 
 2\. Implements core OOP principles: Encapsulation, Inheritance, Polymorphism, and Abstraction.
 
@@ -74,10 +80,6 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 
 
-\_Có thể sử dụng IntelliJ để generate ra Class Diagrams: https://www.youtube.com/watch?v=yCkTqNxZkbY\_
-
-
-
 \*Complete UML diagrams are available in the `docs/uml/` folder\*
 
 
@@ -87,10 +89,6 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 
 \## Design Patterns Implementation
-
-
-
-\_Có dùng hay không và dùng ở đâu\_
 
 
 
@@ -109,8 +107,6 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 
 \## Multithreading Implementation
-
-\_Có dùng hay không và dùng như thế nào\_
 
 
 
@@ -152,6 +148,8 @@ The game uses multiple threads to ensure smooth performance:
 
 Use the mouse to play the game
 
+
+
 \### How to Play
 
 1\. \*\*Start the game\*\*: Click "New Game" from the main menu.
@@ -176,17 +174,17 @@ Use the mouse to play the game
 
 |------|------|--------|
 
-| 🟦 | Expand Paddle | Increases paddle width for 10 seconds |
+| 🟦 | Expand Paddle | Increases paddle width for 8 seconds |
 
-| 🟥 | Shrink Paddle | Decreases paddle width for 10 seconds |
+| 🟥 | Shrink Paddle | Decreases paddle width for 8 seconds |
 
-| ⚡ | Fast Ball | Increases ball speed by 30% |
+| ⚡ | Fast Ball | Increases ball speed by 20% |
 
 | 🐌 | Slow Ball | Decreases ball speed by 30% |
 
 | 🎯 | Multi Ball | Spawns 2 additional balls |
 
-| 🔫 | Gun | Shoot bullets to destroy bricks for 15 seconds |
+| 🔫 | Gun | Shoot bullets to destroy bricks for 8 seconds |
 
 | 🛡️ | Shield | Increase 1 shield point |
 
@@ -201,6 +199,8 @@ Use the mouse to play the game
 \- Explosive Brick: 500 points + nearby bricks
 
 \- Power-up Collection: 50 points
+
+
 
 ---
 
@@ -305,6 +305,8 @@ Use the mouse to play the game
 | Java | 17.0.16 | Core language |
 
 | JavaFX | 21.0.6 | GUI framework |
+
+
 
 ---
 
