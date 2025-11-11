@@ -113,16 +113,16 @@ Boss: 5000 points
 ### Screenshots
 
 **Main Menu**  
-![Main Menu](docs/screenshots/menu.png)
+![Main Menu](docs/screenshots/menuSC.png)
 
 **Gameplay**  
-![Gameplay](docs/screenshots/gameplay.png)
+![Gameplay](doc/screenshots/gameplay.png)
 
 **Power-ups in Action**  
-![Power-ups](docs/screenshots/powerups.png)
+![Power-ups](doc/screenshots/powerup.png)
 
 **Leaderboard**  
-![Leaderboard](docs/screenshots/leaderboard.png)
+![Leaderboard](doc/screenshots/leaderboard.png)
 
 ### Video Demo
 [![Video Demo](docs/screenshots/video-thumbnail.png)](docs/demo/gameplay.mp4)
