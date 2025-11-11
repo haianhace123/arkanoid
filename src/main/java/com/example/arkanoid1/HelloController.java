@@ -863,7 +863,6 @@ public class HelloController {
         double wallHeight = 20.0;
         double startX = 8.0;
         double startY = 50.0;
-
         brickList.clear();
         brickList.addAll(WallFactory.createWalls(stage));
         updateBrickGrid();
@@ -1047,6 +1046,26 @@ public class HelloController {
                 }
             }
         }
+
+        if (boss != null && boss.hp <= 0) {
+            boss.isRemoved = true;
+
+            playingScene.getChildren().remove(boss.bossView);
+
+            int bossScore = boss.getValue();
+            score += bossScore;
+            scoreLabel.setText("Score: " + score);
+
+            showBuffText("💀 Boss defeated +" + bossScore);
+
+            gc.setGlobalAlpha(0.2);
+            gc.setFill(Color.WHITE);
+            gc.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+            gc.setGlobalAlpha(1.0);
+            updateBrickGrid();
+            boss = null;
+        }
+
         // 🔫 BẮT ĐẦU: Shooting Logic (đặt ngay sau cập nhật bóng)
         if (shootingActive) {
             long now = System.currentTimeMillis();

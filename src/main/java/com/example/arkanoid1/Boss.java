@@ -15,6 +15,7 @@ public class Boss {
     public int hp;
     public long lastHitTime = 0;
     public static final long HIT_COOLDOWN_MS = 150;
+    public final int scoreValue = 5000;
 
     public Boss(double x, double y, double width, double height, int hp, String gifPath) {
         this.x = x; this.y = y;
@@ -72,5 +73,13 @@ public class Boss {
             isRemoved = true;
         }
     }
+    public boolean isDead() {
+        return this.hp <= 0;
+    }
+
+    public int getValue() {
+        return this.scoreValue;
+    }
+
 }
 
