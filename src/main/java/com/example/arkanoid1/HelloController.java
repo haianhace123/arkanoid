@@ -120,7 +120,7 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 11.0;
+    private double BALL_SPEED = 4.0;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
@@ -161,6 +161,7 @@ public class HelloController {
     private BackgroundMusic inGameMusic;
     private javafx.scene.media.AudioClip powerupSound;
     private javafx.scene.media.MediaPlayer gameOverMusic;
+    private javafx.scene.media.Media bombMedia;
 
     private double getScaledPaddleX() {
         return paddleX + (actualPaddleWidth - getScaledPaddleWidth()) / 2;
@@ -408,8 +409,9 @@ public class HelloController {
         }
         try {
             backgroundMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/menuMusic.mp3");
-            backgroundMusic.setVolume(0.6);
+            backgroundMusic.setVolume(0.2);
             inGameMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/inGameMusic.mp3");
+            inGameMusic.setVolume(0.5);
         } catch (Exception e) {
             System.out.println("⚠ Lỗi khởi tạo nhạc: " + e.getMessage());
         }
@@ -422,8 +424,18 @@ public class HelloController {
                     Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/lostShield.mp3")).toExternalForm()
             );
             bruhSound = new javafx.scene.media.MediaPlayer(bruhMedia);
+
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải âm thanh lostShield.mp3");
+        }
+        try {
+            bombMedia = new Media(
+                    Objects.requireNonNull(
+                            getClass().getResource("/com/example/arkanoid1/Sound/bomb.mp3")
+                    ).toExternalForm()
+            );
+        } catch (Exception e) {
+            System.out.println("⚠ Lỗi khi load bomb.mp3: " + e.getMessage());
         }
         try {
             javafx.scene.media.Media clickMedia = new javafx.scene.media.Media(
@@ -538,7 +550,9 @@ public class HelloController {
         if (gunLoadMedia != null) {
             javafx.scene.media.MediaPlayer loadSound = new javafx.scene.media.MediaPlayer(gunLoadMedia);
             loadSound.setVolume(0.8);
-            loadSound.play();
+            javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
+            delay.setOnFinished(e -> loadSound.play());
+            delay.play();
         }
 
         // ⏱ Delay 2 giây rồi mới kích hoạt bắn
@@ -850,126 +864,10 @@ public class HelloController {
         double startX = 8.0;
         double startY = 50.0;
 
-        if (stage == 1) {
-            String[][] level1 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty", "empty"},
-                    {"empty", "empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "empty", "empty"},
-                    {"empty", "empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty", "empty"},
-                    {"empty", "empty", "green", "blue", "pink", "silver", "black", "gray", "red", "empty", "empty"},
-                    {"empty", "empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level1, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 2) {
-            String[][] level2 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "red", "blue", "green", "yellow", "orange", "pink", "silver", "empty", "empty"},
-                    {"empty", "empty", "blue", "green", "yellow", "orange", "pink", "silver", "black", "empty", "empty"},
-                    {"empty", "empty", "green", "yellow", "orange", "pink", "silver", "black", "gray", "empty", "empty"},
-                    {"empty", "empty", "yellow", "orange", "pink", "silver", "black", "gray", "red", "empty", "empty"},
-                    {"empty", "empty", "orange", "pink", "silver", "black", "gray", "red", "blue", "empty", "empty"},
-                    {"empty", "empty", "pink", "silver", "black", "gray", "red", "blue", "green", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level2, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 3) {
-            String[][] level3 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
-                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
-                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
-                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
-                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
-                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
-                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level3, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 4) {
-            String[][] level4 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
-                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
-                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
-                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
-                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
-                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
-                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level4, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 5) {
-            String[][] level5 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty"},
-                    {"empty", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "empty"},
-                    {"empty", "pink", "empty", "silver", "empty", "black", "empty", "gray", "empty", "red", "empty"},
-                    {"empty", "empty", "silver", "empty", "black", "empty", "gray", "empty", "red", "empty", "empty"},
-                    {"empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "pink", "empty"},
-                    {"empty", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "pink", "empty", "empty"},
-                    {"empty", "red", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level5, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 6) {
-            String[][] level6 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "red", "red", "empty", "empty", "empty", "black", "black", "black", "empty"},
-                    {"empty", "red", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "black", "empty"},
-                    {"empty", "red", "empty", "empty", "silver", "silver", "silver", "empty", "empty", "black", "empty"},
-                    {"empty", "empty", "empty", "silver", "empty", "empty", "empty", "silver", "empty", "empty", "empty"},
-                    {"empty", "pink", "empty", "empty", "silver", "silver", "silver", "empty", "empty", "orange", "empty"},
-                    {"empty", "pink", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "orange", "empty"},
-                    {"empty", "pink", "pink", "pink", "empty", "empty", "empty", "orange", "orange", "orange", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level6, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 7) {
-            String[][] level7 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
-                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
-                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
-                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
-                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
-                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
-                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
-                    {"empty", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
-            };
-            this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
-        } else if (stage == 8) {
+        brickList.clear();
+        brickList.addAll(WallFactory.createWalls(stage));
+        updateBrickGrid();
+        if (stage == 8) {
             boss = new Boss(180, 100, 150, 75, boss_hp, "/com/example/arkanoid1/images/boss.gif" // path GIF
             );
 
@@ -1090,7 +988,7 @@ public class HelloController {
                         showBuffText("💣 DEFUSED!");
                     }
                 }
-                if (!"bomb".equals(item.getEffect()) && powerupSound != null) {
+                if (!"bomb".equals(item.getEffect()) || !"shooting".equals(item.getEffect()) && powerupSound != null) {
                     powerupSound.play();
                 }
                 item.deactivate();
@@ -1099,11 +997,15 @@ public class HelloController {
             else if (item.getY() > SCENE_HEIGHT) {
                 // Nếu là bomb mà không đỡ được → nổ trừ máu
                 if (Objects.equals(item.getEffect(), "bomb")) {
-                    loseHealth(1);
                     lives = Math.max(0, lives - 1);
                     livesLabel.setText("Shields: " + lives);
                     showBuffText("💥 BOMB HIT!");
                     lastDamageTime = System.currentTimeMillis();
+                    if (bombMedia != null) {
+                        javafx.scene.media.MediaPlayer bombSound = new javafx.scene.media.MediaPlayer(bombMedia);
+                        bombSound.setVolume(0.8);
+                        bombSound.play();
+                    }
 
                     // Hiệu ứng flash đỏ nhẹ
                     gc.setGlobalAlpha(0.3);
