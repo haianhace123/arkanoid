@@ -2,47 +2,44 @@ package com.example.arkanoid1;
 
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
-import java.io.File;
+import javafx.util.Duration;
 
 public class BackgroundMusic {
     private MediaPlayer mediaPlayer;
-    private boolean isPlaying = false;
 
-    public BackgroundMusic(String filePath) {
+    public BackgroundMusic(String resourcePath) {
         try {
-            Media media = new Media(new File(filePath).toURI().toString());
+            var url = getClass().getResource(resourcePath);
+            if (url == null) throw new IllegalArgumentException("Không tìm thấy file: " + resourcePath);
+            Media media = new Media(url.toExternalForm());
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setCycleCount(MediaPlayer.INDEFINITE);
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải nhạc nền: " + e.getMessage());
+            System.out.println("⚠ Không thể tải nhạc: " + e.getMessage());
         }
     }
 
     public void play() {
-        if (mediaPlayer != null && !isPlaying) {
+        if (mediaPlayer != null) {
+            mediaPlayer.seek(Duration.ZERO);
             mediaPlayer.play();
-            isPlaying = true;
-        }
-    }
-
-    public void stop() {
-        if (mediaPlayer != null && isPlaying) {
-            mediaPlayer.stop();
-            isPlaying = false;
         }
     }
 
     public void pause() {
-        if (mediaPlayer != null && isPlaying) {
+        if (mediaPlayer != null) {
             mediaPlayer.pause();
-            isPlaying = false;
         }
     }
 
-    public void update() {
-        if (mediaPlayer != null && !isPlaying) {
-            mediaPlayer.play();
-            isPlaying = true;
+    public void stop() {
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+        }
+    }
+    public void setVolume(double volume) {
+        if (mediaPlayer != null) {
+            mediaPlayer.setVolume(volume);
         }
     }
 }
