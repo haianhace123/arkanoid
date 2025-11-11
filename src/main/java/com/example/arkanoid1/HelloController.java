@@ -228,11 +228,6 @@ public class HelloController {
         }
     }
     private void loseHealth(int amount) {
-        // 🎵 Âm thanh khi mất máu
-        if (bruhSound != null) {
-            bruhSound.stop();
-            bruhSound.play();
-        }
 
         lives = Math.max(0, lives - amount);
         livesLabel.setText("Shields: " + lives);
@@ -1001,8 +996,7 @@ public class HelloController {
             else if (item.getY() > SCENE_HEIGHT) {
                 // Nếu là bomb mà không đỡ được → nổ trừ máu
                 if (Objects.equals(item.getEffect(), "bomb")) {
-                    lives = Math.max(0, lives - 1);
-                    livesLabel.setText("Shields: " + lives);
+                    loseHealth(1);
                     showBuffText("💥 BOMB HIT!");
                     lastDamageTime = System.currentTimeMillis();
                     if (bombMedia != null) {
@@ -1457,6 +1451,11 @@ public class HelloController {
     private void handleBallLost() {
         if (activeBalls.isEmpty()) {
             loseHealth(1);
+            // 🎵 Âm thanh khi mất máu
+            if (bruhSound != null) {
+                bruhSound.stop();
+            bruhSound.play();
+            }
             if (lives <= 0) {
                 gameOver = true;
                 playingScene.setVisible(false);
