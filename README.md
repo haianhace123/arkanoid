@@ -156,7 +156,7 @@ Boss: 5000 points
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Java | 17.0.16 | Core language |
+| Java | 25 | Core language |
 | JavaFX | 21.0.6 | GUI framework |
 
 ---
