@@ -120,7 +120,7 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 4.0;
+    private double BALL_SPEED = 9.6;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
@@ -151,6 +151,7 @@ public class HelloController {
     private boolean paddleBlinking = false;      // bật nháy sáng
     private long blinkStartTime = 0;
     private final long BLINK_DURATION = 2000;    // nháy sáng 2 giây
+    private long lastUpdate = 0;
     // Âm thanh hiệu ứng
     private javafx.scene.media.MediaPlayer bruhSound;
     private javafx.scene.media.MediaPlayer clickSound;
@@ -407,6 +408,7 @@ public class HelloController {
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải background: " + e.getMessage());
         }
+
         try {
             backgroundMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/menuMusic.mp3");
             backgroundMusic.setVolume(0.2);
@@ -847,9 +849,12 @@ public class HelloController {
 
         this.gameLoop = new AnimationTimer() {
             public void handle(long now) {
-                if (!HelloController.this.gameOver && !HelloController.this.isPaused) {
-                    HelloController.this.update();
-                    HelloController.this.render();
+                if (now - lastUpdate >= 10_000_000) {
+                    if (!gameOver && !isPaused) {
+                        update();
+                        render();
+                    }
+                    lastUpdate = now;
                 }
             }
         };
