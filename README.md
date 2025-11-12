@@ -45,8 +45,8 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 ## Design Patterns Implementation
 
-### 1. Singleton Pattern
-**Used in:** `GameManager`, `AudioManager`, `ResourceLoader`
+### 1. Factory Pattern
+**Used in:** `GenerateWall`
 
 **Purpose:** Ensure only one instance exists throughout the application.
 
