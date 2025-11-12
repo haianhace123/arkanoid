@@ -83,15 +83,15 @@ Use the mouse to play the game
 7. **Complete the level**: Destroy all destructible bricks to advance.
 
 ### Power-ups
-| Icon | Name | Effect |
-|------|------|--------|
-| 🟦 | Expand Paddle | Increases paddle width for 8 seconds |
-| 🟥 | Shrink Paddle | Decreases paddle width for 8 seconds |
-| ⚡ | Fast Ball | Increases ball speed by 20% |
-| 🐌 | Slow Ball | Decreases ball speed by 30% |
-| 🎯 | Multi Ball | Spawns 2 additional balls |
-| 🔫 | Gun | Shoot bullets to destroy bricks for 8 seconds |
-| 🛡️ | Shield | Increase 1 shield point |
+| Name | Effect |
+|------|--------|
+ Expand Paddle | Increases paddle width for 8 seconds |
+ Shrink Paddle | Decreases paddle width for 8 seconds |
+ Fast Ball | Increases ball speed by 20% |
+ Slow Ball | Decreases ball speed by 30% |
+ Multi Ball | Spawns 2 additional balls |
+ Gun | Shoot bullets to destroy bricks for 8 seconds |
+ Shield | Increase 1 shield point |
 
 ### Scoring System
 Red brick : 100 points
