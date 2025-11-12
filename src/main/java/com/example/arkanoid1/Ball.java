@@ -178,7 +178,7 @@ public class Ball {
         return true;
     }
 
-    private void handleSolidCollisionResponse(double normalX, double normalY) {
+    public void handleSolidCollisionResponse(double normalX, double normalY) {
         double dotProduct = this.xSpeed * normalX + this.ySpeed * normalY;
 
         this.xSpeed = this.xSpeed - 2 * dotProduct * normalX;
