@@ -15,6 +15,9 @@ public class GameState implements Serializable {
     public double ballY;
     public double ballXSpeed;
     public double ballYSpeed;
+    public boolean ballReleased;
+    public long expandEndTime;
+    public boolean isPaddleExpanded;
 
     public List<WallData> walls = new ArrayList<>();
 
