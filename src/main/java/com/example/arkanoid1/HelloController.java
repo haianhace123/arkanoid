@@ -864,7 +864,7 @@ public class HelloController {
         if (!isPaddleShrunk) {
             isPaddleShrunk = true;
             isPaddleExpanded = false;
-            startPaddleTransform(0.5); // kích hoạt hiệu ứng co dần
+            startPaddleTransform(0.7); // kích hoạt hiệu ứng co dần
             shrinkEndTime = System.currentTimeMillis() + 8000; // hiệu lực 8s
         }
     }
@@ -872,12 +872,25 @@ public class HelloController {
     private void activateX2SpeedPointPowerup() {
         if (!isSpeedBuffActive) {
             originalBallSpeed = BALL_SPEED;
-            BALL_SPEED *= 1.2;
+            BALL_SPEED *= 1.5;
             isSpeedBuffActive = true;
-            speedBuffStartTime = System.currentTimeMillis();
         }
+
+        // ✅ Dù đang active hay không, reset thời gian buff
+        speedBuffStartTime = System.currentTimeMillis();
+
+        // ⚡ Cập nhật tốc độ thực tế cho tất cả bóng đang hoạt động
+        for (Ball b : activeBalls) {
+            double currentSpeed = Math.sqrt(b.xSpeed * b.xSpeed + b.ySpeed * b.ySpeed);
+            double factor = BALL_SPEED / currentSpeed;
+            b.xSpeed *= factor;
+            b.ySpeed *= factor;
+        }
+
+        // 🎵 Hiệu ứng + điểm
         score += 200;
         scoreLabel.setText("Score: " + score);
+        showBuffText("⚡ SPEED BOOST!");
     }
 
 
@@ -928,10 +941,10 @@ public class HelloController {
         if (Math.random() < POWERUP_DROP_RATE) {
             double roll = Math.random();
             String powerupType;
-            if (roll < 0.3) powerupType = "health";         // 30%
-            else if (roll < 0.55) powerupType = "powerItem"; // 25%
-            else if (roll < 0.8) powerupType = "secretBox";  // 25%
-            else powerupType = "bombItem";                   // 20%
+            if (roll < 0.25) powerupType = "health";         //
+            else if (roll < 0.5) powerupType = "powerItem"; // 25% All
+            else if (roll < 0.75) powerupType = "secretBox";  //
+            else powerupType = "bombItem";                   //
             itemList.add(new Item(x, y, powerupType));
         }
     }
@@ -1152,69 +1165,50 @@ public class HelloController {
         double startY = 50.0;
 
         if (stage == 1) {
-            String[][] level1 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty", "empty"},
-                    {"empty", "empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "empty", "empty"},
-                    {"empty", "empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty", "empty"},
-                    {"empty", "empty", "green", "blue", "pink", "silver", "black", "gray", "red", "empty", "empty"},
-                    {"empty", "empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            String[][] level1 ={
+                    {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
+                    {"pink","cyan","red","empty","yellow","green","blue","empty","orange","pink","cyan"},
+                    {"blue","empty","empty","empty","orange","empty","pink","empty","empty","empty","red"},
+                    {"green","empty","empty","empty","cyan","empty","yellow","empty","empty","empty","orange"},
+                    {"yellow","empty","empty","empty","red","empty","green","empty","empty","empty","blue"},
+                    {"orange","empty","empty","empty","pink","blue","cyan","empty","empty","empty","pink"},
+                    {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","cyan"},
+                    {"cyan","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
             };
+
             this.createBricksFromPattern(level1, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 2) {
-            String[][] level2 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "red", "blue", "green", "yellow", "orange", "pink", "silver", "empty", "empty"},
-                    {"empty", "empty", "blue", "green", "yellow", "orange", "pink", "silver", "black", "empty", "empty"},
-                    {"empty", "empty", "green", "yellow", "orange", "pink", "silver", "black", "gray", "empty", "empty"},
-                    {"empty", "empty", "yellow", "orange", "pink", "silver", "black", "gray", "red", "empty", "empty"},
-                    {"empty", "empty", "orange", "pink", "silver", "black", "gray", "red", "blue", "empty", "empty"},
-                    {"empty", "empty", "pink", "silver", "black", "gray", "red", "blue", "green", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            String[][] level2 =  {
+                    {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
+                    {"red","orange","empty","blue","yellow","empty","green","empty","pink","red","red","empty"},
+                    {"orange","empty","red","empty","blue","pink","blue","empty","red","empty","orange","empty"},
+                    {"red","empty","pink","empty","green","empty","yellow","empty","orange","empty","red","empty"},
+                    {"yellow","empty","empty","empty","blue","empty","pink","empty","green","empty","red","empty"},
+                    {"orange","empty","empty","empty","green","empty","blue","empty","pink","empty","yellow","empty"},
+                    {"pink","empty","empty","empty","yellow","empty","green","empty","orange","empty","red","empty"},
+                    {"red","empty","empty","empty","blue","empty","orange","empty","pink","red","yellow","empty"}
             };
             this.createBricksFromPattern(level2, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 3) {
             String[][] level3 = {
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
-                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
-                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
-                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
-                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
-                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
-                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+                    {"empty","empty","empty","silver","silver","silver","silver","silver","silver","empty","empty","empty"},
+                    {"empty","empty","silver","blue","blue","silver","silver","blue","blue","silver","empty","empty"},
+                    {"empty","silver","blue","cyan","blue","blue","blue","blue","cyan","blue","silver","empty"},
+                    {"silver","blue","blue","blue","silver","silver","silver","silver","blue","blue","blue","silver"},
+                    {"gray","silver","silver","silver","silver","silver","silver","silver","silver","silver","silver","gray"},
+                    {"empty","empty","green","green","green","green","green","green","green","green","empty","empty"},
+                    {"empty","yellow","yellow","yellow","yellow","yellow","yellow","yellow","yellow","yellow","yellow","empty"},
+                    {"empty","empty","empty","orange","orange","orange","orange","orange","orange","empty","empty","empty"}
             };
             this.createBricksFromPattern(level3, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 4) {
-            String[][] level4 = {
+            String[][] level4 =  {
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
-                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
-                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
-                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
-                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
-                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
-                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"red", "empty", "orange", "empty", "pink", "blue", "yellow", "empty", "green", "cyan", "empty"},
+                    {"pink", "orange", "blue", "empty", "red", "empty", "empty", "empty", "silver", "empty", "empty"},
+                    {"yellow", "empty", "green", "empty", "orange", "empty", "empty", "empty", "pink", "empty", "empty"},
+                    {"cyan", "empty", "red", "empty", "yellow", "empty", "empty", "empty", "blue", "empty", "empty"},
+                    {"blue", "empty", "pink", "empty", "green", "cyan", "red", "empty", "orange", "yellow", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
@@ -1254,21 +1248,22 @@ public class HelloController {
             };
             this.createBricksFromPattern(level6, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 7) {
-            String[][] level7 = {
+            String[][] level7 ={
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
-                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
-                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
-                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
-                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
-                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
-                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
-                    {"empty", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty"},
+                    {"empty", "empty", "red", "empty", "red", "empty", "red", "empty", "red", "empty", "empty"},
+                    {"empty", "empty", "red", "blue", "white", "green", "black", "red", "red", "empty", "empty"},
+                    {"empty", "empty", "empty", "white", "orange", "orange", "white", "white", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "green", "green", "red", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "red", "black", "pink", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "yellow", "blue", "orange", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "white", "silver", "orange", "orange", "white", "empty", "empty", "empty"},
+                    {"empty", "empty", "red", "red", "yellow", "blue", "green", "red", "white", "empty", "empty"},
+                    {"empty", "red", "red", "yellow", "green", "pink", "black", "red", "white", "red", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
+
             this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
         } else if (stage == 8) {
             boss = new Boss(180, 100, 150, 75, boss_hp, "/com/example/arkanoid1/images/boss.gif" // path GIF
@@ -1883,7 +1878,6 @@ public class HelloController {
 
         renderHealthOverlay();
     }
-
     private void drawSpaceship(double x, double y, double width, double height) {
         try {
             String imagePath = "/com/example/arkanoid1/images/paddle.png";
@@ -1894,21 +1888,28 @@ public class HelloController {
             double scaledWidth = getScaledPaddleWidth();
             double scaledHeight = getScaledPaddleHeight();
 
+            // ✨ Hiệu ứng nháy: chỉ thay đổi opacity của paddle
             if (paddleBlinking) {
                 long elapsed = System.currentTimeMillis() - blinkStartTime;
                 double blinkPhase = (elapsed / 100.0) % 2; // nháy 10 lần/giây
+
                 if (blinkPhase < 1.0) {
-                    gc.setGlobalAlpha(0.6);
-                    gc.setFill(Color.web("#00FFFF", 0.5));
-                    gc.fillRect(paddleX - 6, paddleY - 4, scaledWidth + 12, scaledHeight + 8);
-                    gc.setGlobalAlpha(1.0);
+                    gc.setGlobalAlpha(0.4); // Paddle mờ đi
+                } else {
+                    gc.setGlobalAlpha(1.0); // Paddle sáng lại
                 }
+
                 if (elapsed > BLINK_DURATION) {
                     paddleBlinking = false;
+                    gc.setGlobalAlpha(1.0); // Reset về bình thường
                 }
             }
+
             // Vẽ paddle chính
             gc.drawImage(paddleImage, paddleX, paddleY, scaledWidth, scaledHeight);
+
+            // Reset alpha về bình thường cho các vật khác
+            gc.setGlobalAlpha(1.0);
 
             // 🔫 Vẽ 2 khẩu súng luôn gắn cố định
             try {
@@ -1917,8 +1918,6 @@ public class HelloController {
                 double gunWidth = 10;
                 double gunHeight = 13;
                 double gunY = paddleY - gunHeight + 12;
-                double leftGunX = Math.max(0, paddleX - 10);
-                double rightGunX = Math.min(520 - gunWidth, paddleX + scaledWidth - gunWidth + 10);
 
                 // súng trái
                 gc.drawImage(gunImg, paddleX + 1, gunY, gunWidth, gunHeight);
@@ -1936,7 +1935,6 @@ public class HelloController {
             gc.fillRect(paddleX, paddleY, scaledWidth, scaledHeight);
         }
     }
-
     private double getScaledPaddleWidth() {
         return actualPaddleWidth * paddleScale;
     }
