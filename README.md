@@ -37,7 +37,7 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 ## UML Diagram
 
 ### Class Diagram
-![Class Diagram](docs/New Foler/Uml.jpg)
+![Class Diagram](docs/Uml/Uml.jpg)
 
 *Complete UML diagrams are available in the `docs/uml/` folder*
 
