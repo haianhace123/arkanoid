@@ -37,7 +37,7 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 ## UML Diagram
 
 ### Class Diagram
-![Class Diagram](docs/uml/class-diagram.png)
+![Class Diagram](docs/New Foler/Uml.jpg)
 
 *Complete UML diagrams are available in the `docs/uml/` folder*
 
@@ -116,16 +116,16 @@ Boss: 5000 points
 ![Main Menu](docs/screenshots/menuSC.png)
 
 **Gameplay**  
-![Gameplay](doc/screenshots/gameplay.jpg)
+![Gameplay](docs/screenshots/gameplay.jpg)
 
 **Power-ups in Action**  
-![Power-ups](doc/screenshots/powerup.jpg)
+![Power-ups](docs/screenshots/powerup.jpg)
 
 **Leaderboard**  
-![Leaderboard](doc/screenshots/leaderboard.png)
+![Leaderboard](docs/screenshots/leaderboard.png)
 
 ### Video Demo
-[![Video Demo](doc/screenshots/gameplay.jpg)](doc/screenshots/gp.mp4)
+[![Video Demo](docs/screenshots/gameplay.jpg)](docs/screenshots/gp.mp4)
 
 *Full gameplay video is available in `doc/screenshots/.mp4`*
 
