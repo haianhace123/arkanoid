@@ -35,6 +35,15 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.AudioClip;
 import java.net.URL;
+import java.io.File;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collections;
+import java.util.stream.Collectors;
+import javafx.fxml.FXML;
+import javafx.scene.control.Slider;
+
 
 
 public class HelloController {
@@ -72,6 +81,20 @@ public class HelloController {
     private Label gameOverScoreLabel;
     @FXML
     private Button gameOverMenuButton;
+    @FXML
+    private Button loadButton;
+    @FXML
+    private Button saveButton;
+    @FXML
+    private AnchorPane settingsScene;
+    @FXML
+    private Button musicToggleButton;
+    @FXML
+    private Slider volumeSlider;
+    @FXML
+    private Button settingsBackButton;
+    @FXML
+    private Button settingsButton;
     @FXML
     private Button gameOverRestartButton;
     @FXML
@@ -120,7 +143,7 @@ public class HelloController {
     private long lastStarTime = 0L;
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
-    private double BALL_SPEED = 4.0;
+    private double BALL_SPEED = 5.0;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
@@ -161,7 +184,6 @@ public class HelloController {
     private BackgroundMusic inGameMusic;
     private javafx.scene.media.AudioClip powerupSound;
     private javafx.scene.media.MediaPlayer gameOverMusic;
-    private javafx.scene.media.Media bombMedia;
 
     private double getScaledPaddleX() {
         return paddleX + (actualPaddleWidth - getScaledPaddleWidth()) / 2;
@@ -213,6 +235,256 @@ public class HelloController {
         if (inGameMusic != null) inGameMusic.stop();
         if (backgroundMusic != null) backgroundMusic.play();
     }
+    @FXML
+    private void saveGameAction() {
+        GameState state = new GameState();
+        state.score = this.score;
+        state.round = this.round;
+        state.paddleX = this.paddleX;
+        state.paddleScale = this.paddleScale;
+        state.health = this.lives;
+
+        // 🟣 Ghi lại vị trí và vận tốc bóng
+        if (!activeBalls.isEmpty()) {
+            Ball mainBall = activeBalls.get(0);
+            state.ballX = mainBall.x;
+            state.ballY = mainBall.y;
+            state.ballXSpeed = mainBall.xSpeed;
+            state.ballYSpeed = mainBall.ySpeed;
+        }
+
+        for (Wall w : brickList) {
+            state.walls.add(new GameState.WallData(w.x, w.y, w.wallType, w.health));
+        }
+
+        SaveManager.saveGame(state);
+    }
+
+
+    @FXML
+    private void loadGameAction() {
+        playClickSound();
+
+        // 🧠 Dừng nhạc trước khi mở hộp thoại load
+        try {
+            if (backgroundMusic != null) backgroundMusic.stop();
+            if (inGameMusic != null) inGameMusic.stop();
+            if (gameOverMusic != null) gameOverMusic.stop();
+        } catch (Exception ignored) {}
+
+        // 📁 Lấy danh sách file save
+        List<File> saves = SaveManager.listSaves();
+        if (saves.isEmpty()) {
+            System.out.println("⚠ Không có file save nào!");
+            return;
+        }
+
+        javafx.stage.Stage stage = new javafx.stage.Stage();
+        javafx.scene.control.ListView<String> listView = new javafx.scene.control.ListView<>();
+        javafx.collections.ObservableList<String> items = javafx.collections.FXCollections.observableArrayList();
+
+        for (File file : saves) {
+            long modified = file.lastModified();
+            String date = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(modified);
+            items.add(file.getName() + " | " + date);
+        }
+        listView.setItems(items);
+
+        javafx.scene.control.Button loadBtn = new javafx.scene.control.Button("Load");
+        javafx.scene.control.Button deleteBtn = new javafx.scene.control.Button("🗑 Delete");
+        javafx.scene.control.Button closeBtn = new javafx.scene.control.Button("Close");
+
+        // 🟢 Load game khi chọn
+        loadBtn.setOnAction(e -> {
+            int index = listView.getSelectionModel().getSelectedIndex();
+            if (index >= 0) {
+                GameState state = SaveManager.loadGame(saves.get(index));
+                if (state != null) {
+                    // 🚀 Dùng Thread phụ để tránh freeze khi load
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(100); // tránh chặn FX thread
+                        } catch (InterruptedException ignored) {}
+                        javafx.application.Platform.runLater(() -> {
+                            restoreGameState(state);
+                            stage.close();
+                        });
+                    }).start();
+                }
+            }
+        });
+
+        // 🗑 Xóa file
+        deleteBtn.setOnAction(e -> {
+            int index = listView.getSelectionModel().getSelectedIndex();
+            if (index >= 0) {
+                File selectedFile = saves.get(index);
+                javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(
+                        javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                        "Bạn có chắc muốn xóa bản ghi '" + selectedFile.getName() + "' không?",
+                        javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO
+                );
+                confirm.setTitle("Xác nhận xoá");
+                confirm.showAndWait().ifPresent(response -> {
+                    if (response == javafx.scene.control.ButtonType.YES) {
+                        System.gc();
+                        boolean deleted = selectedFile.delete();
+                        if (deleted) {
+                            System.out.println("✅ Đã xoá: " + selectedFile.getName());
+                            saves.remove(index);
+                            items.remove(index);
+                        } else {
+                            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                                    javafx.scene.control.Alert.AlertType.ERROR,
+                                    "⚠ Không thể xoá file " + selectedFile.getName() + ".",
+                                    javafx.scene.control.ButtonType.OK
+                            );
+                            alert.setTitle("Lỗi xoá file");
+                            alert.show();
+                        }
+                    }
+                });
+            }
+        });
+
+        closeBtn.setOnAction(e -> stage.close());
+
+        // 🪟 Layout
+        javafx.scene.layout.HBox buttonBox = new javafx.scene.layout.HBox(10, loadBtn, deleteBtn, closeBtn);
+        buttonBox.setStyle("-fx-alignment: center;");
+
+        javafx.scene.layout.VBox vbox = new javafx.scene.layout.VBox(10, listView, buttonBox);
+        vbox.setStyle("-fx-padding: 15; -fx-background-color: #2c3e50;");
+
+        javafx.scene.Scene scene = new javafx.scene.Scene(vbox, 380, 320);
+        stage.setScene(scene);
+        stage.setTitle("📂 Chọn bản ghi để Load / Delete");
+        stage.show();
+    }
+
+
+    private void restoreGameState(GameState state) {
+        resetAllBuffs();
+        // 🚫 1. Tạm dừng vòng lặp game nếu đang chạy
+        if (gameLoop != null) gameLoop.stop();
+
+        // 🧹 2. Xóa sạch các dữ liệu hiện tại
+        activeBalls.clear();
+        brickList.clear();
+        itemList.clear();
+        explosionEffects.clear();
+
+        // 💾 3. Phục hồi các thông tin cơ bản
+        this.score = state.score;
+        this.round = state.round;
+        this.paddleX = state.paddleX;
+        this.paddleScale = state.paddleScale;
+        this.lives = state.health;
+
+        this.scoreLabel.setText("Score: " + score);
+        this.livesLabel.setText("Shields: " + lives);
+
+        // 🧱 4. Tạo lại gạch
+        for (GameState.WallData w : state.walls) {
+            Wall wall = new Wall(w.x, w.y, w.wallType, state.round);
+            wall.health = w.health;
+
+            // ⚙️ Nếu đã bị phá thì đánh dấu xóa
+            if (wall.health <= 0) {
+                wall.isRemoved = true;
+                wall.isExploding = false;
+            }
+
+            brickList.add(wall);
+        }
+        updateBrickGrid();
+
+        // 🔵 5. Khôi phục bóng (nếu nằm trong vùng gạch thì dời xuống)
+        double ballX = state.ballX;
+        double ballY = state.ballY;
+        if (ballY < 120) ballY = 620;
+
+        Ball ball = new Ball(ballX, ballY, state.ballXSpeed, state.ballYSpeed);
+        activeBalls.add(ball);
+        ballReleased = true;
+
+        // 🟦 6. Paddle
+        paddle.setLayoutX(state.paddleX);
+        paddleScale = state.paddleScale;
+
+        // 🖥 7. Hiển thị lại UI
+        menuScene.setVisible(false);
+        helpScene.setVisible(false);
+        scoresScene.setVisible(false);
+        gameOverScene.setVisible(false);
+        playingScene.setVisible(true);
+        playingScene.requestFocus();
+
+        // 🎵 8. Nhạc nền
+        if (backgroundMusic != null) backgroundMusic.stop();
+        javafx.application.Platform.runLater(() -> {
+            try {
+                if (isMusicOn && inGameMusic != null) {
+                    inGameMusic.stop();
+                    inGameMusic.play();
+                }
+            } catch (Exception e) {
+                System.out.println("⚠ Lỗi phát nhạc sau load: " + e.getMessage());
+            }
+
+            // 🧩 9. Vẽ lại 1 frame để UI ổn định
+            render();
+            this.gameOver = false;
+            this.isPaused = false;
+            this.gameRunning = true;
+            // ✅ 10. Khởi động lại game loop bằng Thread phụ
+            javafx.application.Platform.runLater(() -> {
+                render();
+
+                Label countdownLabel = new Label("3");
+                countdownLabel.setTextFill(Color.WHITE);
+                countdownLabel.setFont(javafx.scene.text.Font.font("Arial Black", 64));
+                countdownLabel.setLayoutX(230);
+                countdownLabel.setLayoutY(300);
+                countdownLabel.setOpacity(0);
+                playingScene.getChildren().add(countdownLabel);
+
+                javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.millis(300), countdownLabel);
+                fadeIn.setFromValue(0);
+                fadeIn.setToValue(1);
+
+                javafx.animation.Timeline countdown = new javafx.animation.Timeline(
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(0), e -> countdownLabel.setText("3")),
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> countdownLabel.setText("2")),
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> countdownLabel.setText("1")),
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3), e -> countdownLabel.setText("GO!")),
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3.4), e -> playingScene.getChildren().remove(countdownLabel))
+                );
+
+                countdown.setOnFinished(e -> {
+                    // ✅ Sau khi đếm xong → bật nhạc và bắt đầu game loop
+                    if (isMusicOn && inGameMusic != null) {
+                        try {
+                            inGameMusic.stop();
+                            inGameMusic.play();
+                        } catch (Exception ex) {
+                            System.out.println("⚠ Lỗi phát nhạc in-game sau load: " + ex.getMessage());
+                        }
+                    }
+                    startGameLoop();
+                });
+
+                fadeIn.play();
+                countdown.play();
+            });
+        });
+        System.out.println("canvas: " + gameCanvas);
+        System.out.println("gc: " + gc);
+        System.out.println("scene: " + (gameCanvas != null ? gameCanvas.getScene() : null));
+
+    }
+
+
 
     private void playClickSound() {
         try {
@@ -226,6 +498,7 @@ public class HelloController {
             System.out.println("⚠ Không thể phát click.mp3");
         }
     }
+
     private void loseHealth(int amount) {
         // 🎵 Âm thanh khi mất máu
         if (bruhSound != null) {
@@ -409,33 +682,35 @@ public class HelloController {
         }
         try {
             backgroundMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/menuMusic.mp3");
-            backgroundMusic.setVolume(0.2);
+            backgroundMusic.setVolume(0.6);
             inGameMusic = new BackgroundMusic("/com/example/arkanoid1/Sound/inGameMusic.mp3");
-            inGameMusic.setVolume(0.5);
         } catch (Exception e) {
             System.out.println("⚠ Lỗi khởi tạo nhạc: " + e.getMessage());
         }
 
         if (backgroundMusic != null) {
-            backgroundMusic.play();
+            new Thread(() -> {
+                try {
+                    Thread.sleep(500); // đợi nửa giây cho UI sẵn sàng
+                } catch (InterruptedException ignored) {}
+                javafx.application.Platform.runLater(() -> {
+                    if (isMusicOn) {
+                        try {
+                            backgroundMusic.play();
+                        } catch (Exception e) {
+                            System.out.println("⚠ Lỗi phát nhạc nền: " + e.getMessage());
+                        }
+                    }
+                });
+            }).start();
         }
         try {
             javafx.scene.media.Media bruhMedia = new javafx.scene.media.Media(
                     Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/lostShield.mp3")).toExternalForm()
             );
             bruhSound = new javafx.scene.media.MediaPlayer(bruhMedia);
-
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải âm thanh lostShield.mp3");
-        }
-        try {
-            bombMedia = new Media(
-                    Objects.requireNonNull(
-                            getClass().getResource("/com/example/arkanoid1/Sound/bomb.mp3")
-                    ).toExternalForm()
-            );
-        } catch (Exception e) {
-            System.out.println("⚠ Lỗi khi load bomb.mp3: " + e.getMessage());
         }
         try {
             javafx.scene.media.Media clickMedia = new javafx.scene.media.Media(
@@ -490,7 +765,21 @@ public class HelloController {
         this.playingScene.setVisible(false);
         this.gameOverScene.setVisible(false);
         this.pauseMenu.setVisible(false);
+        if (musicToggleButton != null) {
+            musicToggleButton.setOnAction(e -> toggleMusic());
+        }
+
+        if (volumeSlider != null) {
+            volumeSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+                double vol = newVal.doubleValue();
+                if (backgroundMusic != null) backgroundMusic.setVolume(vol);
+                if (inGameMusic != null) inGameMusic.setVolume(vol);
+                if (gameOverMusic != null) gameOverMusic.setVolume(vol);
+            });
+        }
+
         this.menuScene.setVisible(true);
+
     }
 
     private void setupGameOverScene() {
@@ -550,9 +839,7 @@ public class HelloController {
         if (gunLoadMedia != null) {
             javafx.scene.media.MediaPlayer loadSound = new javafx.scene.media.MediaPlayer(gunLoadMedia);
             loadSound.setVolume(0.8);
-            javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
-            delay.setOnFinished(e -> loadSound.play());
-            delay.play();
+            loadSound.play();
         }
 
         // ⏱ Delay 2 giây rồi mới kích hoạt bắn
@@ -595,7 +882,7 @@ public class HelloController {
 
 
     private void activateMinusHealthPowerup() {
-        loseHealth(1);
+        loseHealth(0);
         lives = Math.max(0, lives - 1);
         livesLabel.setText("Shields: " + lives);
 
@@ -864,10 +1151,126 @@ public class HelloController {
         double startX = 8.0;
         double startY = 50.0;
 
-        brickList.clear();
-        brickList.addAll(WallFactory.createWalls(stage));
-        updateBrickGrid();
-        if (stage == 8) {
+        if (stage == 1) {
+            String[][] level1 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty", "empty"},
+                    {"empty", "empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "empty", "empty"},
+                    {"empty", "empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty", "empty"},
+                    {"empty", "empty", "green", "blue", "pink", "silver", "black", "gray", "red", "empty", "empty"},
+                    {"empty", "empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level1, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 2) {
+            String[][] level2 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "red", "blue", "green", "yellow", "orange", "pink", "silver", "empty", "empty"},
+                    {"empty", "empty", "blue", "green", "yellow", "orange", "pink", "silver", "black", "empty", "empty"},
+                    {"empty", "empty", "green", "yellow", "orange", "pink", "silver", "black", "gray", "empty", "empty"},
+                    {"empty", "empty", "yellow", "orange", "pink", "silver", "black", "gray", "red", "empty", "empty"},
+                    {"empty", "empty", "orange", "pink", "silver", "black", "gray", "red", "blue", "empty", "empty"},
+                    {"empty", "empty", "pink", "silver", "black", "gray", "red", "blue", "green", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level2, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 3) {
+            String[][] level3 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
+                    {"empty", "red", "red", "empty", "empty", "empty", "empty", "empty", "silver", "silver", "empty"},
+                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "orange", "orange", "empty", "pink", "pink", "empty", "empty", "empty"},
+                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
+                    {"empty", "blue", "blue", "empty", "empty", "empty", "empty", "empty", "black", "black", "empty"},
+                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
+                    {"empty", "green", "green", "empty", "empty", "empty", "empty", "empty", "gray", "gray", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level3, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 4) {
+            String[][] level4 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
+                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
+                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
+                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
+                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
+                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
+                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level4, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 5) {
+            String[][] level5 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "red", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty"},
+                    {"empty", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "empty"},
+                    {"empty", "pink", "empty", "silver", "empty", "black", "empty", "gray", "empty", "red", "empty"},
+                    {"empty", "empty", "silver", "empty", "black", "empty", "gray", "empty", "red", "empty", "empty"},
+                    {"empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "pink", "empty"},
+                    {"empty", "empty", "yellow", "empty", "green", "empty", "blue", "empty", "pink", "empty", "empty"},
+                    {"empty", "red", "empty", "orange", "empty", "yellow", "empty", "green", "empty", "blue", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level5, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 6) {
+            String[][] level6 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "red", "red", "red", "empty", "empty", "empty", "black", "black", "black", "empty"},
+                    {"empty", "red", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "black", "empty"},
+                    {"empty", "red", "empty", "empty", "silver", "silver", "silver", "empty", "empty", "black", "empty"},
+                    {"empty", "empty", "empty", "silver", "empty", "empty", "empty", "silver", "empty", "empty", "empty"},
+                    {"empty", "pink", "empty", "empty", "silver", "silver", "silver", "empty", "empty", "orange", "empty"},
+                    {"empty", "pink", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "orange", "empty"},
+                    {"empty", "pink", "pink", "pink", "empty", "empty", "empty", "orange", "orange", "orange", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level6, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 7) {
+            String[][] level7 = {
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "red", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "empty"},
+                    {"empty", "orange", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "empty"},
+                    {"empty", "yellow", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "empty"},
+                    {"empty", "green", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "empty"},
+                    {"empty", "blue", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "empty"},
+                    {"empty", "pink", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "empty"},
+                    {"empty", "silver", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "empty"},
+                    {"empty", "black", "gray", "red", "orange", "yellow", "green", "blue", "pink", "silver", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
+                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
+            };
+            this.createBricksFromPattern(level7, startX, startY, wallWidth, wallHeight, stage);
+        } else if (stage == 8) {
             boss = new Boss(180, 100, 150, 75, boss_hp, "/com/example/arkanoid1/images/boss.gif" // path GIF
             );
 
@@ -929,10 +1332,10 @@ public class HelloController {
             double newPaddleX = mouseX - scaledWidth / 2;
 
             if (newPaddleX < 0.0) {
-                newPaddleX = 10;
+                newPaddleX = 0;
             }
-            if (newPaddleX > 520.0 - scaledWidth - 10) {
-                newPaddleX = 520.0 - scaledWidth - 10;
+            if (newPaddleX > 520.0 - scaledWidth ) {
+                newPaddleX = 520.0 - scaledWidth ;
             }
 
             this.paddleX = newPaddleX;
@@ -988,7 +1391,7 @@ public class HelloController {
                         showBuffText("💣 DEFUSED!");
                     }
                 }
-                if (!"bomb".equals(item.getEffect()) || !"shooting".equals(item.getEffect()) && powerupSound != null) {
+                if (!"bomb".equals(item.getEffect()) && powerupSound != null) {
                     powerupSound.play();
                 }
                 item.deactivate();
@@ -997,15 +1400,11 @@ public class HelloController {
             else if (item.getY() > SCENE_HEIGHT) {
                 // Nếu là bomb mà không đỡ được → nổ trừ máu
                 if (Objects.equals(item.getEffect(), "bomb")) {
+                    loseHealth(1);
                     lives = Math.max(0, lives - 1);
                     livesLabel.setText("Shields: " + lives);
                     showBuffText("💥 BOMB HIT!");
                     lastDamageTime = System.currentTimeMillis();
-                    if (bombMedia != null) {
-                        javafx.scene.media.MediaPlayer bombSound = new javafx.scene.media.MediaPlayer(bombMedia);
-                        bombSound.setVolume(0.8);
-                        bombSound.play();
-                    }
 
                     // Hiệu ứng flash đỏ nhẹ
                     gc.setGlobalAlpha(0.3);
@@ -1220,10 +1619,14 @@ public class HelloController {
         menuScene.setStyle("-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);");
         helpScene.setStyle("-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);");
         scoresScene.setStyle("-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);");
+        settingsButton.setStyle("-fx-background-color: #FF6B3D → #FF4500; -fx-text-fill: black; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        loadButton.setStyle("-fx-background-color: #FF6347; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
+        saveButton.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; -fx-background-radius: 25;");
         playingScene.setStyle("-fx-background-color: #1a1a2e;");
         gameOverScene.setStyle("-fx-background-color: linear-gradient(to bottom, #2c3e50, #34495e);");
         scoreLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #ffeb3b;");
         livesLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #ff6b6b;");
+
         playingScene.lookupAll(".label").forEach(node -> {
             Label label = (Label) node;
             if (label.getText() != null && label.getText().contains("LEVEL")) {
@@ -1281,39 +1684,19 @@ public class HelloController {
         double scaledWidth = getScaledPaddleWidth();
         double scaledHeight = getScaledPaddleHeight();
 
-        // 🧱 Paddle chính
+        // 🧱 1. Paddle chính
         Rect paddleRect = new Rect(paddleX, paddleY, scaledWidth, scaledHeight);
         ball.checkCollisionWithShip(paddleRect);
-        if (ball.checkSideCollisionWithPaddle(paddleRect)) {
-        }
+        ball.checkSideCollisionWithPaddle(paddleRect);
 
-        double gunWidth = 12;
-        double gunHeight = 10;
-        double gunY = paddleY - gunHeight + 4;
-
-        double leftGunX = paddleX - gunWidth / 2 - 4;
-        double rightGunX = paddleX + scaledWidth - gunWidth / 2 + 4;
-
-        leftGunX = Math.max(0, leftGunX);
-        rightGunX = Math.min(520 - gunWidth, rightGunX);
-
-        Rect leftGunRect = new Rect(leftGunX, gunY, gunWidth, gunHeight);
-        Rect rightGunRect = new Rect(rightGunX, gunY, gunWidth, gunHeight);
-
-        boolean hitGun = false;
-
-        ball.checkCollisionWithShip(leftGunRect);
-        ball.checkCollisionWithShip(rightGunRect);
-        if (hitGun) {
-            double s = Math.sqrt(ball.xSpeed * ball.xSpeed + ball.ySpeed * ball.ySpeed);
-            ball.ySpeed = -Math.abs(ball.ySpeed) * 1.05;
-            ball.xSpeed *= 1.1;
-        }
-
-        // kiểm tra biên màn hình
         ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
 
-        // 🔎 tìm gạch va chạm sớm nhất
+        // 🧩 3. Nếu có Boss, kiểm tra va chạm với boss
+        if (boss != null && !boss.isRemoved) {
+            ball.checkCollisionWithBoss(boss);
+        }
+
+        // 🧱 4. Tìm viên gạch đầu tiên mà bóng va chạm (ưu tiên sớm nhất)
         Wall earliestHitWall = null;
         double earliestCollisionTime = Double.MAX_VALUE;
 
@@ -1328,17 +1711,20 @@ public class HelloController {
             }
         }
 
-        // 💥 xử lý va chạm brick
+        // 💥 5. Nếu có gạch va chạm sớm nhất → xử lý va chạm
         if (earliestHitWall != null) {
             if (ball.checkCollisionWithWall(earliestHitWall)) {
                 if (!earliestHitWall.isRemoved && !earliestHitWall.isExploding) {
                     earliestHitWall.takeDamage();
+
+                    // Âm thanh vỡ gạch
                     if (brickHitMedia != null) {
                         javafx.scene.media.MediaPlayer brickSound = new javafx.scene.media.MediaPlayer(brickHitMedia);
                         brickSound.setVolume(0.6);
                         brickSound.play();
                     }
 
+                    // Cập nhật điểm & hiệu ứng nổ
                     if (earliestHitWall.health <= 0) {
                         score += earliestHitWall.scoreValue;
                         scoreLabel.setText("Score: " + score);
@@ -1349,10 +1735,13 @@ public class HelloController {
                         tryDropPowerup(earliestHitWall.x + earliestHitWall.width / 2, earliestHitWall.y);
                     }
                 }
-                this.updateBrickGrid();
+
+                // Cập nhật lại giao diện gạch
+                updateBrickGrid();
             }
         }
 
+        // 🔥 6. Cập nhật trạng thái các gạch đang nổ
         for (Wall wall : brickList) {
             if (wall.isExploding) {
                 wall.updateExplosion();
@@ -1525,16 +1914,16 @@ public class HelloController {
             try {
                 Image gunImg = new Image(getClass().getResource("/com/example/arkanoid1/images/gun.png").toExternalForm());
 
-                double gunWidth = 12;
-                double gunHeight = 14;
-                double gunY = paddleY - gunHeight + 14;
-                double leftGunX = Math.max(0, paddleX - 8);
-                double rightGunX = Math.min(520 - gunWidth, paddleX + scaledWidth - gunWidth + 8);
+                double gunWidth = 10;
+                double gunHeight = 13;
+                double gunY = paddleY - gunHeight + 12;
+                double leftGunX = Math.max(0, paddleX - 10);
+                double rightGunX = Math.min(520 - gunWidth, paddleX + scaledWidth - gunWidth + 10);
 
                 // súng trái
-                gc.drawImage(gunImg, paddleX - 12, gunY, gunWidth, gunHeight);
+                gc.drawImage(gunImg, paddleX + 1, gunY, gunWidth, gunHeight);
                 // súng phải
-                gc.drawImage(gunImg, paddleX + scaledWidth - gunWidth + 12, gunY, gunWidth, gunHeight);
+                gc.drawImage(gunImg, paddleX + scaledWidth - gunWidth - 1, gunY, gunWidth, gunHeight);
             } catch (Exception e) {
                 System.out.println("⚠ Không tìm thấy gun.png");
             }
@@ -1854,39 +2243,71 @@ public class HelloController {
     }
 
     private void showBuffText(String text) {
-    javafx.scene.text.Text popup = new javafx.scene.text.Text(text);
-    popup.setFill(Color.YELLOW);
-    popup.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-    popup.setX(paddleX + getScaledPaddleWidth()/2 - 50);
-    popup.setY(paddleY - 20);
+        javafx.scene.text.Text popup = new javafx.scene.text.Text(text);
+        popup.setFill(Color.YELLOW);
+        popup.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        popup.setX(paddleX + getScaledPaddleWidth()/2 - 50);
+        popup.setY(paddleY - 20);
 
-    playingScene.getChildren().add(popup);
+        playingScene.getChildren().add(popup);
 
-    javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(800), popup);
-    fade.setFromValue(1);
-    fade.setToValue(0);
-    fade.setOnFinished(e -> playingScene.getChildren().remove(popup));
-    fade.play();
+        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(800), popup);
+        fade.setFromValue(1);
+        fade.setToValue(0);
+        fade.setOnFinished(e -> playingScene.getChildren().remove(popup));
+        fade.play();
     }
     /**
-    * Reset toàn bộ hiệu ứng buff (paddle, shooting, speed...) về trạng thái ban đầu.
-    */
+     * Reset toàn bộ hiệu ứng buff (paddle, shooting, speed...) về trạng thái ban đầu.
+     */
     private void resetAllBuffs() {
-    shootingActive = false;
-    shootingEndTime = 0;
-    bullets.clear();
+        shootingActive = false;
+        shootingEndTime = 0;
+        bullets.clear();
 
-    isPaddleExpanded = false;
-    expandEndTime = 0;
-    isPaddleShrunk = false;
-    shrinkEndTime = 0;
-    paddleScale = 1.45;
-    targetPaddleScale = 1.45;
-    paddleBlinking = false;
+        isPaddleExpanded = false;
+        expandEndTime = 0;
+        isPaddleShrunk = false;
+        shrinkEndTime = 0;
+        paddleScale = 1.45;
+        targetPaddleScale = 1.45;
+        paddleBlinking = false;
 
-    isSpeedBuffActive = false;
-    BALL_SPEED = 11.0;
-    originalBallSpeed = 0;
+        isSpeedBuffActive = false;
+        BALL_SPEED = 11.0;
+        originalBallSpeed = 0;
     }
+
+    private boolean isMusicOn = true;
+    @FXML
+    private void settingsButtonAction() {
+        playClickSound();
+        menuScene.setVisible(false);
+        settingsScene.setVisible(true);
+    }
+
+    @FXML
+    private void settingsBackAction() {
+        playClickSound();
+        settingsScene.setVisible(false);
+        menuScene.setVisible(true);
+    }
+
+    @FXML
+    private void toggleMusic() {
+        isMusicOn = !isMusicOn;
+        if (isMusicOn) {
+            musicToggleButton.setText("ON");
+            musicToggleButton.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-background-radius: 15;");
+            if (backgroundMusic != null) backgroundMusic.play();
+            if (inGameMusic != null && playingScene.isVisible()) inGameMusic.play();
+        } else {
+            musicToggleButton.setText("OFF");
+            musicToggleButton.setStyle("-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-size: 16px; -fx-background-radius: 15;");
+            if (backgroundMusic != null) backgroundMusic.stop();
+            if (inGameMusic != null) inGameMusic.stop();
+        }
+    }
+
 }
 
