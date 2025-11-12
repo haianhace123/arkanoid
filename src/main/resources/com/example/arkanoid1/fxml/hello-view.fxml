@@ -91,7 +91,8 @@
                 <Label text="• Don't let the ball fall!" textFill="#ecf0f1" wrapText="true" />
             </VBox>
 
-            <Button fx:id="returnButton1" layoutX="210.0" layoutY="600.0" onAction="#returnButton1Action" prefHeight="40.0" prefWidth="100.0" text="BACK" />
+            <Button fx:id="returnButton1" layoutX="210.0" layoutY="600.0" onAction="#returnButton1Action" onMouseEntered="#onButtonHover"
+                    onMouseExited="#onButtonExit" prefHeight="40.0" prefWidth="100.0" text="BACK" />
         </children>
     </AnchorPane>
 
@@ -112,7 +113,8 @@
             <VBox fx:id="scoresVBox" alignment="TOP_CENTER" layoutX="160.0" layoutY="130.0" prefHeight="400.0" prefWidth="200.0" spacing="3.0" style="-fx-background-color: transparent;" />
 
             <!-- Back Button - Căn giữa màn hình -->
-            <Button fx:id="returnButton2" layoutX="210.0" layoutY="580.0" onAction="#returnButton2Action" prefHeight="45.0" prefWidth="100.0" style="-fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b); -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 5, 0, 0, 2);" text="BACK">
+            <Button fx:id="returnButton2" layoutX="210.0" layoutY="580.0" onAction="#returnButton2Action" onMouseEntered="#onButtonHover"
+                    onMouseExited="#onButtonExit" prefHeight="45.0" prefWidth="100.0" style="-fx-background-color: linear-gradient(to bottom, #e74c3c, #c0392b); -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 5, 0, 0, 2);" text="BACK">
                 <effect>
                     <DropShadow color="#000000" radius="5.0" />
                 </effect>
@@ -151,10 +153,21 @@
             </Label>
             <Slider fx:id="volumeSlider" layoutX="240.0" layoutY="275.0"
                     prefWidth="200.0" min="0" max="1" value="0.6" />
+            <!-- SFX -->
+            <Label layoutX="130.0" layoutY="340.0" text="SFX:" textFill="#FFD700">
+                <font>
+                    <Font size="18.0" />
+                </font>
+            </Label>
+            <Slider fx:id="sfxSlider" layoutX="240.0" layoutY="345.0"
+                    prefWidth="200.0" min="0" max="1" value="0.7" />
+
 
             <!-- Back Button -->
             <Button fx:id="settingsBackButton" layoutX="200.0" layoutY="400.0"
                     onAction="#settingsBackAction"
+                    onMouseEntered="#onButtonHover"
+                    onMouseExited="#onButtonExit"
                     text="BACK" prefWidth="120.0"
                     style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-background-radius: 20;" />
         </children>
@@ -171,7 +184,7 @@
 
             <Label fx:id="scoreLabel" layoutX="20.0" layoutY="10.0" text="SCORE: 0" textFill="#ffeb3b" />
             <Label fx:id="livesLabel" layoutX="400.0" layoutY="10.0" text="SHIELDS: 3" textFill="#ff6b6b" />
-            <Label layoutX="218.0" layoutY="10.0" text="LEVEL: 1" textFill="#3498db" />
+            <Label fx:id="levelLabel" layoutX="218.0" layoutY="10.0" text="LEVEL: 1" textFill="#3498db" />
 
             <!-- Pause Button -->
             <Button fx:id="pauseButton" layoutX="480.0" layoutY="5.0" onAction="#pauseGame" onMouseEntered="#onButtonHover"

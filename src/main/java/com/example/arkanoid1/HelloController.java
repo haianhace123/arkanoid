@@ -117,6 +117,11 @@ public class HelloController {
     private Label levelTransitionLabel;
     @FXML
     private ImageView thunderEffect;
+    @FXML
+    private Label levelLabel;
+    @FXML
+    private Slider sfxSlider;
+
 
     private boolean isGameStarting = false;
     private boolean isTransitioning = false;
@@ -144,6 +149,7 @@ public class HelloController {
     private final double SCENE_WIDTH = 520.0;
     private final double SCENE_HEIGHT = 700.0;
     private double BALL_SPEED = 5.0;
+    protected double BallSpeed1 = BALL_SPEED;
     private ArrayList<Ball> activeBalls = new ArrayList<>();
     private ArrayList<Item> itemList = new ArrayList<>();
     private static final int MAX_BALLS = 10;
@@ -184,6 +190,9 @@ public class HelloController {
     private BackgroundMusic inGameMusic;
     private javafx.scene.media.AudioClip powerupSound;
     private javafx.scene.media.MediaPlayer gameOverMusic;
+    private javafx.scene.media.AudioClip bombSound;
+    private Media bombMedia;
+
 
     private double getScaledPaddleX() {
         return paddleX + (actualPaddleWidth - getScaledPaddleWidth()) / 2;
@@ -243,6 +252,7 @@ public class HelloController {
         state.paddleX = this.paddleX;
         state.paddleScale = this.paddleScale;
         state.health = this.lives;
+        state.ballReleased = this.ballReleased;
 
         // 🟣 Ghi lại vị trí và vận tốc bóng
         if (!activeBalls.isEmpty()) {
@@ -267,7 +277,7 @@ public class HelloController {
 
         // 🧠 Dừng nhạc trước khi mở hộp thoại load
         try {
-            if (backgroundMusic != null) backgroundMusic.stop();
+            if (backgroundMusic != null) backgroundMusic.setVolume(1.0);
             if (inGameMusic != null) inGameMusic.stop();
             if (gameOverMusic != null) gameOverMusic.stop();
         } catch (Exception ignored) {}
@@ -365,21 +375,45 @@ public class HelloController {
 
     private void restoreGameState(GameState state) {
         resetAllBuffs();
+
         // 🚫 1. Tạm dừng vòng lặp game nếu đang chạy
         if (gameLoop != null) gameLoop.stop();
 
-        // 🧹 2. Xóa sạch các dữ liệu hiện tại
+        // 🧹 2. Xóa sạch dữ liệu hiện tại
         activeBalls.clear();
         brickList.clear();
         itemList.clear();
         explosionEffects.clear();
 
-        // 💾 3. Phục hồi các thông tin cơ bản
+        // 💾 3. Phục hồi thông tin cơ bản
         this.score = state.score;
         this.round = state.round;
         this.paddleX = state.paddleX;
         this.paddleScale = state.paddleScale;
         this.lives = state.health;
+
+        // ⚙️ Buff Paddle
+        this.isPaddleExpanded = state.isPaddleExpanded;
+        this.expandEndTime = state.expandEndTime;
+        long now = System.currentTimeMillis();
+
+        if (state.isPaddleExpanded) {
+            // Nếu thời gian cũ không hợp lệ hoặc đã qua → buff đã hết
+            if (state.expandEndTime == 0 || now > state.expandEndTime) {
+                isPaddleExpanded = false;
+                expandEndTime = 0;
+                startPaddleTransform(1.45); // thu về
+            } else {
+                // Buff còn hiệu lực → giữ nguyên và tính lại thời gian còn lại
+                long remaining = state.expandEndTime - now;
+                expandEndTime = now + remaining;
+                isPaddleExpanded = true;
+                startPaddleTransform(1.7); // hiển thị đúng kích thước buff
+            }
+        } else {
+            isPaddleExpanded = false;
+            expandEndTime = 0;
+        }
 
         this.scoreLabel.setText("Score: " + score);
         this.livesLabel.setText("Shields: " + lives);
@@ -388,31 +422,37 @@ public class HelloController {
         for (GameState.WallData w : state.walls) {
             Wall wall = new Wall(w.x, w.y, w.wallType, state.round);
             wall.health = w.health;
-
-            // ⚙️ Nếu đã bị phá thì đánh dấu xóa
             if (wall.health <= 0) {
                 wall.isRemoved = true;
                 wall.isExploding = false;
             }
-
             brickList.add(wall);
         }
         updateBrickGrid();
 
-        // 🔵 5. Khôi phục bóng (nếu nằm trong vùng gạch thì dời xuống)
+        // 🔵 5. Bóng
         double ballX = state.ballX;
         double ballY = state.ballY;
         if (ballY < 120) ballY = 620;
 
         Ball ball = new Ball(ballX, ballY, state.ballXSpeed, state.ballYSpeed);
         activeBalls.add(ball);
-        ballReleased = true;
+
+        if (!state.ballReleased || (Math.abs(state.ballXSpeed) < 0.001 && Math.abs(state.ballYSpeed) < 0.001)) {
+            ballReleased = false;
+            ball.xSpeed = 0;
+            ball.ySpeed = 0;
+            ball.x = paddleX + getScaledPaddleWidth() / 2.0;
+            ball.y = paddleY - 5.0;
+        } else {
+            ballReleased = true;
+        }
 
         // 🟦 6. Paddle
         paddle.setLayoutX(state.paddleX);
         paddleScale = state.paddleScale;
 
-        // 🖥 7. Hiển thị lại UI
+        // 🖥 7. Hiển thị scene
         menuScene.setVisible(false);
         helpScene.setVisible(false);
         scoresScene.setVisible(false);
@@ -420,7 +460,7 @@ public class HelloController {
         playingScene.setVisible(true);
         playingScene.requestFocus();
 
-        // 🎵 8. Nhạc nền
+        // 🎵 8. Nhạc
         if (backgroundMusic != null) backgroundMusic.stop();
         javafx.application.Platform.runLater(() -> {
             try {
@@ -432,56 +472,53 @@ public class HelloController {
                 System.out.println("⚠ Lỗi phát nhạc sau load: " + e.getMessage());
             }
 
-            // 🧩 9. Vẽ lại 1 frame để UI ổn định
+            // 🧩 9. Vẽ lại frame
             render();
-            this.gameOver = false;
-            this.isPaused = false;
-            this.gameRunning = true;
-            // ✅ 10. Khởi động lại game loop bằng Thread phụ
-            javafx.application.Platform.runLater(() -> {
-                render();
+            gameOver = false;
+            isPaused = false;
+            gameRunning = true;
 
-                Label countdownLabel = new Label("3");
-                countdownLabel.setTextFill(Color.WHITE);
-                countdownLabel.setFont(javafx.scene.text.Font.font("Arial Black", 64));
-                countdownLabel.setLayoutX(230);
-                countdownLabel.setLayoutY(300);
-                countdownLabel.setOpacity(0);
-                playingScene.getChildren().add(countdownLabel);
+            // ✅ 10. Countdown rồi khởi động lại game
+            Label countdownLabel = new Label("3");
+            countdownLabel.setTextFill(Color.WHITE);
+            countdownLabel.setFont(javafx.scene.text.Font.font("Arial Black", 64));
+            countdownLabel.setLayoutX(230);
+            countdownLabel.setLayoutY(300);
+            countdownLabel.setOpacity(0);
+            playingScene.getChildren().add(countdownLabel);
 
-                javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.millis(300), countdownLabel);
-                fadeIn.setFromValue(0);
-                fadeIn.setToValue(1);
+            javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.millis(300), countdownLabel);
+            fadeIn.setFromValue(0);
+            fadeIn.setToValue(1);
 
-                javafx.animation.Timeline countdown = new javafx.animation.Timeline(
-                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(0), e -> countdownLabel.setText("3")),
-                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> countdownLabel.setText("2")),
-                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> countdownLabel.setText("1")),
-                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3), e -> countdownLabel.setText("GO!")),
-                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3.4), e -> playingScene.getChildren().remove(countdownLabel))
-                );
+            javafx.animation.Timeline countdown = new javafx.animation.Timeline(
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(0), e -> countdownLabel.setText("3")),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> countdownLabel.setText("2")),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> countdownLabel.setText("1")),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3), e -> countdownLabel.setText("GO!")),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3.4),
+                            e -> playingScene.getChildren().remove(countdownLabel))
+            );
 
-                countdown.setOnFinished(e -> {
-                    // ✅ Sau khi đếm xong → bật nhạc và bắt đầu game loop
-                    if (isMusicOn && inGameMusic != null) {
-                        try {
-                            inGameMusic.stop();
-                            inGameMusic.play();
-                        } catch (Exception ex) {
-                            System.out.println("⚠ Lỗi phát nhạc in-game sau load: " + ex.getMessage());
-                        }
+            countdown.setOnFinished(e -> {
+                if (isMusicOn && inGameMusic != null) {
+                    try {
+                        inGameMusic.stop();
+                        inGameMusic.play();
+                    } catch (Exception ex) {
+                        System.out.println("⚠ Lỗi phát nhạc in-game sau load: " + ex.getMessage());
                     }
-                    startGameLoop();
-                });
-
-                fadeIn.play();
-                countdown.play();
+                }
+                startGameLoop();
             });
+
+            fadeIn.play();
+            countdown.play();
         });
+
         System.out.println("canvas: " + gameCanvas);
         System.out.println("gc: " + gc);
         System.out.println("scene: " + (gameCanvas != null ? gameCanvas.getScene() : null));
-
     }
 
 
@@ -492,7 +529,7 @@ public class HelloController {
                     Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/clickSound.mp3")).toExternalForm()
             );
             javafx.scene.media.MediaPlayer player = new javafx.scene.media.MediaPlayer(clickMedia);
-            player.setVolume(0.7); // nhẹ hơn 1 chút nghe tự nhiên hơn
+            player.setVolume(GlobalVolume.SFX); // nhẹ hơn 1 chút nghe tự nhiên hơn
             player.play();
         } catch (Exception e) {
             System.out.println("⚠ Không thể phát click.mp3");
@@ -731,6 +768,16 @@ public class HelloController {
             System.out.println("⚠ Không thể tải gunLoad.mp3 hoặc gun-shot.mp3");
         }
         try {
+            bombMedia = new Media(
+                    Objects.requireNonNull(
+                            getClass().getResource("/com/example/arkanoid1/Sound/bomb.mp3")
+                    ).toExternalForm()
+            );
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải bomb.mp3");
+        }
+
+        try {
             brickHitMedia = new javafx.scene.media.Media(
                     Objects.requireNonNull(getClass().getResource("/com/example/arkanoid1/Sound/brickHit.mp3")).toExternalForm()
             );
@@ -744,7 +791,7 @@ public class HelloController {
                     ).toExternalForm()
             );
             gameOverMusic = new MediaPlayer(media);
-            gameOverMusic.setVolume(0.7);
+            gameOverMusic.setVolume(GlobalVolume.SFX);
             gameOverMusic.setCycleCount(1);
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải gameOver.mp3: " + e.getMessage());
@@ -758,6 +805,17 @@ public class HelloController {
         } catch (Exception e) {
             System.out.println("⚠ Không thể tải powerup.mp3");
         }
+        try {
+            bombSound = new AudioClip(
+                    Objects.requireNonNull(
+                            getClass().getResource("/com/example/arkanoid1/Sound/Bomb.mp3")
+                    ).toExternalForm()
+            );
+            bombSound.setVolume(GlobalVolume.SFX); // âm lượng theo slider hiệu ứng
+        } catch (Exception e) {
+            System.out.println("⚠ Không thể tải Bomb.mp3");
+        }
+
 
         setupStyles();
         this.helpScene.setVisible(false);
@@ -777,6 +835,22 @@ public class HelloController {
                 if (gameOverMusic != null) gameOverMusic.setVolume(vol);
             });
         }
+        if (sfxSlider != null) {
+            sfxSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+                double sfxVol = newVal.doubleValue();
+
+                // Gán lại volume cho tất cả MediaPlayer thực sự đang được dùng
+                if (clickSound != null) clickSound.setVolume(sfxVol);
+                if (bruhSound != null) bruhSound.setVolume(sfxVol);
+                if (gameOverMusic != null) gameOverMusic.setVolume(sfxVol);
+                if (powerupSound != null) powerupSound.setVolume(sfxVol);
+
+                // Cập nhật giá trị volume chung để dùng cho player mới
+                GlobalVolume.SFX = sfxVol;
+            });
+        }
+
+
 
         this.menuScene.setVisible(true);
 
@@ -836,17 +910,30 @@ public class HelloController {
 
     private void activateShootingBuff() {
         // 🔊 Phát âm thanh load đạn
-        if (gunLoadMedia != null) {
-            javafx.scene.media.MediaPlayer loadSound = new javafx.scene.media.MediaPlayer(gunLoadMedia);
-            loadSound.setVolume(0.8);
-            loadSound.play();
+        if (shootingActive) {
+            shootingEndTime = System.currentTimeMillis() + 8000;
+            showBuffText("🔫 SHOOTING EXTENDED!");
+            return;
         }
 
-        // ⏱ Delay 2 giây rồi mới kích hoạt bắn
+        // 🔊 Phát âm thanh load đạn
+        if (gunLoadMedia != null) {
+            try {
+                javafx.scene.media.MediaPlayer loadSound = new javafx.scene.media.MediaPlayer(gunLoadMedia);
+                loadSound.setVolume(GlobalVolume.SFX * 1.3);
+                loadSound.setOnEndOfMedia(loadSound::dispose); // tự giải phóng khi phát xong
+                loadSound.play();
+            } catch (Exception ex) {
+                System.out.println("⚠ Lỗi phát gun-load: " + ex.getMessage());
+            }
+        }
+
+        // 🕒 Delay 2 giây rồi mới cho phép bắn
         javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(2));
         delay.setOnFinished(e -> {
             shootingActive = true;
-            shootingEndTime = System.currentTimeMillis() + 8000; // hiệu lực 8 giây kể từ khi bắt đầu bắn
+            shootingEndTime = System.currentTimeMillis() + 8000; // hiệu lực 8 giây
+            showBuffText("🔫 SHOOTING READY!");
         });
         delay.play();
     }
@@ -1008,6 +1095,7 @@ public class HelloController {
     }
 
     private void startGame() {
+        resetAllBuffs();
         if (this.gameLoop != null) {
             this.gameLoop.stop();
         }
@@ -1167,13 +1255,13 @@ public class HelloController {
         if (stage == 1) {
             String[][] level1 ={
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
-                    {"pink","cyan","red","empty","yellow","green","blue","empty","orange","pink","cyan"},
+                    {"pink","blue","red","empty","yellow","green","blue","empty","orange","pink","blue"},
                     {"blue","empty","empty","empty","orange","empty","pink","empty","empty","empty","red"},
-                    {"green","empty","empty","empty","cyan","empty","yellow","empty","empty","empty","orange"},
+                    {"green","empty","empty","empty","red","empty","yellow","empty","empty","empty","orange"},
                     {"yellow","empty","empty","empty","red","empty","green","empty","empty","empty","blue"},
-                    {"orange","empty","empty","empty","pink","blue","cyan","empty","empty","empty","pink"},
-                    {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","cyan"},
-                    {"cyan","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
+                    {"orange","empty","empty","empty","pink","blue","red","empty","empty","empty","pink"},
+                    {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","red"},
+                    {"blue","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
             };
 
             this.createBricksFromPattern(level1, startX, startY, wallWidth, wallHeight, stage);
@@ -1380,7 +1468,9 @@ public class HelloController {
                     case "halfPaddle" -> activateHalfPaddlePowerup();
                     case "x2SpeedPoint" -> activateX2SpeedPointPowerup();
                     case "minusHealth" -> activateMinusHealthPowerup();
-                    case "shooting" -> activateShootingBuff();
+                    case "shooting" ->{
+                        activateShootingBuff();
+                    }
                     case "bomb" -> {
                         // Đỡ được bomb => an toàn
                         showBuffText("💣 DEFUSED!");
@@ -1395,11 +1485,23 @@ public class HelloController {
             else if (item.getY() > SCENE_HEIGHT) {
                 // Nếu là bomb mà không đỡ được → nổ trừ máu
                 if (Objects.equals(item.getEffect(), "bomb")) {
+                    if (bombMedia != null) {
+                        try {
+                            MediaPlayer bombSound = new MediaPlayer(bombMedia);
+                            bombSound.setVolume(Math.min(GlobalVolume.SFX * 1.3, 1.0));
+                            bombSound.setOnEndOfMedia(bombSound::dispose);
+                            bombSound.play();
+                        } catch (Exception ex) {
+                            System.out.println("⚠ Lỗi phát bomb.mp3: " + ex.getMessage());
+                        }
+                    }
+
                     loseHealth(1);
                     lives = Math.max(0, lives - 1);
                     livesLabel.setText("Shields: " + lives);
                     showBuffText("💥 BOMB HIT!");
                     lastDamageTime = System.currentTimeMillis();
+                    if (bombSound != null) bombSound.play();
 
                     // Hiệu ứng flash đỏ nhẹ
                     gc.setGlobalAlpha(0.3);
@@ -1457,7 +1559,7 @@ public class HelloController {
                 bullets.add(new Bullet(rightGunX, gunY));
                 if (gunShotMedia != null) {
                     javafx.scene.media.MediaPlayer shot = new javafx.scene.media.MediaPlayer(gunShotMedia);
-                    shot.setVolume(0.7);
+                    shot.setVolume(GlobalVolume.SFX);
                     shot.play();
                 }
                 lastShotTime = now;
@@ -1534,6 +1636,9 @@ public class HelloController {
         if (allDestroyed && !isTransitioning) {
             isTransitioning = true;
             ++this.round;
+            if (levelLabel != null) {
+                levelLabel.setText("LEVEL: " + this.round);
+            }
             if (this.round <= 8) {
                 if (this.round == 2) {
                     isGameStarting = true;
@@ -1586,6 +1691,7 @@ public class HelloController {
 
             // ✅ Cập nhật lại paddleX theo tâm cũ
             paddleX = centerX - getScaledPaddleWidth() / 2.0;
+            paddleX = Math.max(0, Math.min(paddleX, SCENE_WIDTH - getScaledPaddleWidth()));
 
             if (elapsed >= PADDLE_TRANSFORM_DURATION) {
                 paddleScale = targetPaddleScale;
@@ -1715,7 +1821,7 @@ public class HelloController {
                     // Âm thanh vỡ gạch
                     if (brickHitMedia != null) {
                         javafx.scene.media.MediaPlayer brickSound = new javafx.scene.media.MediaPlayer(brickHitMedia);
-                        brickSound.setVolume(0.6);
+                        brickSound.setVolume(GlobalVolume.SFX);
                         brickSound.play();
                     }
 
@@ -1917,7 +2023,7 @@ public class HelloController {
 
                 double gunWidth = 10;
                 double gunHeight = 13;
-                double gunY = paddleY - gunHeight + 12;
+                double gunY = paddleY - gunHeight + 14;
 
                 // súng trái
                 gc.drawImage(gunImg, paddleX + 1, gunY, gunWidth, gunHeight);
@@ -2272,7 +2378,7 @@ public class HelloController {
         paddleBlinking = false;
 
         isSpeedBuffActive = false;
-        BALL_SPEED = 11.0;
+        BALL_SPEED = BallSpeed1;
         originalBallSpeed = 0;
     }
 

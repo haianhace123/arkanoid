@@ -24,7 +24,7 @@ public class Item {
                 case "powerItem" -> img = new Image(getClass().getResource("/com/example/arkanoid1/images/powerItem.gif").toExternalForm());
                 case "bombItem" -> {
                     img = new Image(getClass().getResource("/com/example/arkanoid1/images/bombItem.gif").toExternalForm());
-                    this.dy = 3.8;   // 💣 rơi nhanh hơn
+                    this.dy = 4.5;   // 💣 rơi nhanh hơn
                 }
                 case "secretBox" -> img = new Image(getClass().getResource("/com/example/arkanoid1/images/secretBox.gif").toExternalForm());
                 default -> img = null;
