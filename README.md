@@ -127,7 +127,7 @@ Boss: 5000 points
 ### Video Demo
 [![Video Demo](doc/screenshots/gameplay.png)](doc/screenshots/.mp4)
 
-*Full gameplay video is available in `docs/demo/gameplay.mp4`*
+*Full gameplay video is available in `doc/screenshots/.mp4`*
 
 ---
 
@@ -156,7 +156,7 @@ Boss: 5000 points
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Java | 25 | Core language |
+| Java | 17.0.16 | Core language |
 | JavaFX | 21.0.6 | GUI framework |
 
 ---
