@@ -19,7 +19,7 @@ Group 16 - Class INT2204 1
 This is a classic Arkanoid game developed in Java as a final project for Object-Oriented Programming course. The project demonstrates the implementation of OOP principles and design patterns.
 
 **Key features:**
-1. The game is developed using Java 17+ with JavaFX for GUI.
+1. The game is developed using Java 25 with JavaFX for GUI.
 2. Implements core OOP principles: Encapsulation, Inheritance, Polymorphism, and Abstraction.
 3. Applies multiple design patterns: Singleton, Factory Method, Strategy, Observer, and State.
 4. Features multithreading for smooth gameplay and responsive UI.
@@ -45,8 +45,8 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 ## Design Patterns Implementation
 
-### 1. Singleton Pattern
-**Used in:** `GameManager`, `AudioManager`, `ResourceLoader`
+### 1. Factory Pattern
+**Used in:** `GenerateWall`
 
 **Purpose:** Ensure only one instance exists throughout the application.
 
@@ -56,10 +56,9 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 The game uses multiple threads to ensure smooth performance:
 
-1. **Game Loop Thread**: Updates game logic at 60 FPS
-2. **Rendering Thread**: Handles graphics rendering (EDT for JavaFX Application Thread)
-3. **Audio Thread Pool**: Plays sound effects asynchronously
-4. **I/O Thread**: Handles save/load operations without blocking UI
+1. **Game Loop Thread**: Updates game logic and render at 100fps
+2. **Audio Thread Pool**: Plays sound effects asynchronously
+3. **I/O Thread**: Handles save/load operations without blocking UI
 
 ---
 
@@ -84,21 +83,28 @@ Use the mouse to play the game
 7. **Complete the level**: Destroy all destructible bricks to advance.
 
 ### Power-ups
-| Icon | Name | Effect |
-|------|------|--------|
-| 🟦 | Expand Paddle | Increases paddle width for 8 seconds |
-| 🟥 | Shrink Paddle | Decreases paddle width for 8 seconds |
-| ⚡ | Fast Ball | Increases ball speed by 20% |
-| 🐌 | Slow Ball | Decreases ball speed by 30% |
-| 🎯 | Multi Ball | Spawns 2 additional balls |
-| 🔫 | Gun | Shoot bullets to destroy bricks for 8 seconds |
-| 🛡️ | Shield | Increase 1 shield point |
+| Name | Effect |
+|------|--------|
+ Expand Paddle | Increases paddle width for 8 seconds |
+ Shrink Paddle | Decreases paddle width for 8 seconds |
+ Fast Ball | Increases ball speed by 20% |
+ Slow Ball | Decreases ball speed by 30% |
+ Multi Ball | Spawns 2 additional balls |
+ Gun | Shoot bullets to destroy bricks for 8 seconds |
+ Shield | Increase 1 shield point |
 
 ### Scoring System
-- Normal Brick: 100 points
-- Strong Brick: 300 points
-- Explosive Brick: 500 points + nearby bricks
-- Power-up Collection: 50 points
+Red brick : 100 points
+Blue brick : 80 points
+Green brick : 70 points
+Yellow brick : 60 points
+Orange brick : 90 points
+Pink brick : 85 points
+Silver brick : 110 points
+Black brick : 120 points
+Gray brick : 50 points
+Boss: 5000 points
+
 
 ---
 
@@ -107,21 +113,21 @@ Use the mouse to play the game
 ### Screenshots
 
 **Main Menu**  
-![Main Menu](docs/screenshots/menu.png)
+![Main Menu](docs/screenshots/menuSC.png)
 
 **Gameplay**  
-![Gameplay](docs/screenshots/gameplay.png)
+![Gameplay](doc/screenshots/gameplay.png)
 
 **Power-ups in Action**  
-![Power-ups](docs/screenshots/powerups.png)
+![Power-ups](doc/screenshots/powerup.png)
 
 **Leaderboard**  
-![Leaderboard](docs/screenshots/leaderboard.png)
+![Leaderboard](doc/screenshots/leaderboard.png)
 
 ### Video Demo
-[![Video Demo](docs/screenshots/video-thumbnail.png)](docs/demo/gameplay.mp4)
+[![Video Demo](doc/screenshots/gameplay.png)](doc/screenshots/.mp4)
 
-*Full gameplay video is available in `docs/demo/gameplay.mp4`*
+*Full gameplay video is available in `doc/screenshots/.mp4`*
 
 ---
 
