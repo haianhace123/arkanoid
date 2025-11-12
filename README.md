@@ -125,7 +125,7 @@ Boss: 5000 points
 ![Leaderboard](doc/screenshots/leaderboard.png)
 
 ### Video Demo
-[![Video Demo](docs/screenshots/video-thumbnail.png)](docs/demo/gameplay.mp4)
+[![Video Demo](doc/screenshots/gameplay.png)](doc/screenshots/.mp4)
 
 *Full gameplay video is available in `docs/demo/gameplay.mp4`*
 
