@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WallFactory {
-
     private static final double START_X = 8.0;
     private static final double START_Y = 50.0;
     private static final double WIDTH = 44.0;
@@ -12,8 +11,24 @@ public class WallFactory {
 
     public static List<Wall> createWalls(int stage) {
         List<Wall> walls = new ArrayList<>();
+        String[][] pattern = getStagePattern(stage);
 
-        String[][] pattern = switch (stage) {
+        for (int row = 0; row < pattern.length; row++) {
+            for (int col = 0; col < pattern[row].length; col++) {
+                String type = pattern[row][col];
+                if (!type.equals("empty")) {
+                    double x = START_X + col * WIDTH;
+                    double y = START_Y + row * HEIGHT;
+                    walls.add(new Wall(x, y, type, stage));
+                }
+            }
+        }
+
+        return walls;
+    }
+
+    private static String[][] getStagePattern(int stage) {
+        return switch (stage) {
             case 1 -> new String[][]{
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
                     {"pink","cyan","red","empty","yellow","green","blue","empty","orange","pink","cyan"},
@@ -66,7 +81,6 @@ public class WallFactory {
                     {"empty","red","empty","orange","empty","yellow","empty","green","empty","blue","empty"},
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
-                    {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"}
             };
             case 6 -> new String[][]{
@@ -79,8 +93,6 @@ public class WallFactory {
                     {"empty", "pink", "empty", "empty", "silver", "silver", "silver", "empty", "empty", "orange", "empty"},
                     {"empty", "pink", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "orange", "empty"},
                     {"empty", "pink", "pink", "pink", "empty", "empty", "empty", "orange", "orange", "orange", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
@@ -95,24 +107,9 @@ public class WallFactory {
                     {"empty", "empty", "empty", "white", "silver", "orange", "orange", "white", "empty", "empty", "empty"},
                     {"empty", "empty", "red", "red", "yellow", "blue", "green", "red", "white", "empty", "empty"},
                     {"empty", "red", "red", "yellow", "green", "pink", "black", "red", "white", "red", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
             default -> new String[0][0];
         };
-
-        for (int row = 0; row < pattern.length; row++) {
-            for (int col = 0; col < pattern[row].length; col++) {
-                String type = pattern[row][col];
-                if (!type.equals("empty")) {
-                    double x = START_X + col * WIDTH;
-                    double y = START_Y + row * HEIGHT;
-                    walls.add(new Wall(x, y, type, stage));
-                }
-            }
-        }
-
-        return walls;
     }
 }

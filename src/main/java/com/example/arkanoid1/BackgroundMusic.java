@@ -10,12 +10,14 @@ public class BackgroundMusic {
     public BackgroundMusic(String resourcePath) {
         try {
             var url = getClass().getResource(resourcePath);
-            if (url == null) throw new IllegalArgumentException("Không tìm thấy file: " + resourcePath);
+            if (url == null) {
+                throw new IllegalArgumentException("Không tìm thấy file: " + resourcePath);
+            }
             Media media = new Media(url.toExternalForm());
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setCycleCount(MediaPlayer.INDEFINITE);
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải nhạc: " + e.getMessage());
+            System.out.println(" Không thể tải nhạc: " + e.getMessage());
         }
     }
 
@@ -37,6 +39,7 @@ public class BackgroundMusic {
             mediaPlayer.stop();
         }
     }
+
     public void setVolume(double volume) {
         if (mediaPlayer != null) {
             mediaPlayer.setVolume(volume);
