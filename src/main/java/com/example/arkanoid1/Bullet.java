@@ -5,7 +5,8 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
 public class Bullet {
-    public double x, y;
+    public double x;
+    public double y;
     public double width = 6;
     public double height = 14;
     public double speed = 10;
@@ -17,20 +18,27 @@ public class Bullet {
         this.y = y;
 
         try {
-            img = new Image(getClass().getResource("/com/example/arkanoid1/images/bullet.jpg").toExternalForm());
+            img = new Image(getClass().getResource(
+                    "/com/example/arkanoid1/images/bullet.jpg").toExternalForm());
         } catch (Exception e) {
-            System.out.println("⚠ Không tìm thấy ảnh bullet.jpg");
+            System.out.println("Không tìm thấy ảnh bullet.jpg");
         }
     }
 
     public void update() {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         y -= speed;
-        if (y + height < 0) active = false;
+        if (y + height < 0) {
+            active = false;
+        }
     }
 
     public void render(GraphicsContext gc) {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         if (img != null) {
             gc.drawImage(img, x, y, width, height);
         } else {

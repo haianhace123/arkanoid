@@ -6,8 +6,10 @@ import javafx.scene.layout.Pane;
 import java.util.Objects;
 
 public class Boss {
-    public double x, y;
-    public double width, height;
+    public double x;
+    public double y;
+    public double width;
+    public double height;
     public ImageView bossView;
     public boolean isRemoved = false;
     public boolean isExploding = false;
@@ -18,10 +20,13 @@ public class Boss {
     public final int scoreValue = 5000;
 
     public Boss(double x, double y, double width, double height, int hp, String gifPath) {
-        this.x = x; this.y = y;
-        this.width = width; this.height = height;
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
         this.hp = hp;
         loadGif(gifPath);
+
         if (bossView != null) {
             bossView.setLayoutX(x);
             bossView.setLayoutY(y);
@@ -30,20 +35,23 @@ public class Boss {
 
     private void loadGif(String path) {
         try {
-            Image bossImage = new Image(Objects.requireNonNull(getClass().getResource(path)).toExternalForm());
+            Image bossImage = new Image(Objects.requireNonNull(
+                    getClass().getResource(path)).toExternalForm());
             bossView = new ImageView(bossImage);
             bossView.setFitWidth(width);
             bossView.setFitHeight(height);
             bossView.setLayoutX(x);
             bossView.setLayoutY(y);
         } catch (Exception e) {
-            System.out.println("⚠ Không thể tải GIF boss: " + e.getMessage());
+            System.out.println("Không thể tải GIF boss: " + e.getMessage());
         }
     }
 
     public void takeDamage(int dmg) {
         long now = System.currentTimeMillis();
-        if (now - lastHitTime < HIT_COOLDOWN_MS) return;
+        if (now - lastHitTime < HIT_COOLDOWN_MS) {
+            return;
+        }
 
         hp -= dmg;
         lastHitTime = now;
@@ -58,21 +66,16 @@ public class Boss {
         }
     }
 
-    private void startExplosion(Pane parent) {
-        isExploding = true;
-        explosionFrame = 0;
-        if (bossView != null && bossView.getParent() == parent) {
-            parent.getChildren().remove(bossView);
-        }
-    }
-
     public void updateExplosion() {
-        if (!isExploding) return;
+        if (!isExploding) {
+            return;
+        }
         explosionFrame++;
         if (explosionFrame > 10) {
             isRemoved = true;
         }
     }
+
     public boolean isDead() {
         return this.hp <= 0;
     }
@@ -80,6 +83,4 @@ public class Boss {
     public int getValue() {
         return this.scoreValue;
     }
-
 }
-

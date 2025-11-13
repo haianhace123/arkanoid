@@ -1,7 +1,5 @@
 package com.example.arkanoid1;
 
-import java.util.Objects;
-
 public class Ball {
     public double x;
     public double y;
@@ -27,12 +25,13 @@ public class Ball {
         if (wall.isRemoved || wall.isExploding) {
             return false;
         }
-
         return checkContinuousCollision(wall.x, wall.y, wall.getWidth(), wall.getHeight(), true);
     }
 
     public boolean checkCollisionWithBoss(Boss boss) {
-        if (boss == null || boss.isRemoved) return false;
+        if (boss == null || boss.isRemoved) {
+            return false;
+        }
 
         boolean collided = checkContinuousCollision(boss.x, boss.y, boss.width, boss.height, true);
         if (collided) {
@@ -42,7 +41,9 @@ public class Ball {
     }
 
     public void checkCollisionWithShip(Rect shipRect) {
-        if (this.isRemoved) return;
+        if (this.isRemoved) {
+            return;
+        }
 
         boolean collided = checkContinuousCollision(
                 shipRect.getX(),
@@ -53,26 +54,25 @@ public class Ball {
         );
 
         if (collided) {
-            double paddleCenterX = shipRect.getX() + shipRect.getWidth() / 2;
-            double paddleCenterY = shipRect.getY() + shipRect.getHeight() / 2;
-
             double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
             hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
 
             double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
-
             double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+
             this.xSpeed = currentSpeed * Math.sin(angle);
             this.ySpeed = -currentSpeed * Math.cos(angle);
 
             double offset = this.radius * 0.5;
             this.x += (this.xSpeed > 0 ? offset : -offset);
             this.y += (this.ySpeed > 0 ? offset : -offset);
-
         }
     }
+
     public boolean checkSideCollisionWithPaddle(Rect paddleRect) {
-        if (this.isRemoved) return false;
+        if (this.isRemoved) {
+            return false;
+        }
 
         double paddleLeft = paddleRect.getX();
         double paddleRight = paddleRect.getX() + paddleRect.getWidth();
@@ -89,6 +89,7 @@ public class Ball {
 
         return leftCollision || rightCollision;
     }
+
     public void checkCollisionWithBoundaries(double left, double right, double top, double bottom) {
         if (this.x - this.radius <= left) {
             this.x = left + this.radius;
@@ -108,36 +109,19 @@ public class Ball {
         }
     }
 
-    private boolean checkContinuousCollision(double rectX, double rectY, double rectWidth, double rectHeight, boolean isSolid) {
+    private boolean checkContinuousCollision(double rectX, double rectY, double rectWidth,
+                                             double rectHeight, boolean isSolid) {
         double dx = this.x - this.prevX;
         double dy = this.y - this.prevY;
         double expandedLeft = rectX - this.radius;
         double expandedRight = rectX + rectWidth + this.radius;
         double expandedTop = rectY - this.radius;
         double expandedBottom = rectY + rectHeight + this.radius;
-        double tEntryX, tExitX, tEntryY, tExitY;
 
-        if (dx > 0) {
-            tEntryX = (expandedLeft - this.prevX) / dx;
-            tExitX = (expandedRight - this.prevX) / dx;
-        } else if (dx < 0) {
-            tEntryX = (expandedRight - this.prevX) / dx;
-            tExitX = (expandedLeft - this.prevX) / dx;
-        } else {
-            tEntryX = Double.NEGATIVE_INFINITY;
-            tExitX = Double.POSITIVE_INFINITY;
-        }
-
-        if (dy > 0) {
-            tEntryY = (expandedTop - this.prevY) / dy;
-            tExitY = (expandedBottom - this.prevY) / dy;
-        } else if (dy < 0) {
-            tEntryY = (expandedBottom - this.prevY) / dy;
-            tExitY = (expandedTop - this.prevY) / dy;
-        } else {
-            tEntryY = Double.NEGATIVE_INFINITY;
-            tExitY = Double.POSITIVE_INFINITY;
-        }
+        double tEntryX = calculateEntryTime(dx, expandedLeft, expandedRight, this.prevX);
+        double tExitX = calculateExitTime(dx, expandedLeft, expandedRight, this.prevX);
+        double tEntryY = calculateEntryTime(dy, expandedTop, expandedBottom, this.prevY);
+        double tExitY = calculateExitTime(dy, expandedTop, expandedBottom, this.prevY);
 
         double tEntry = Math.max(tEntryX, tEntryY);
         double tExit = Math.min(tExitX, tExitY);
@@ -149,14 +133,53 @@ public class Ball {
         double collisionX = this.prevX + dx * tEntry;
         double collisionY = this.prevY + dy * tEntry;
 
-        double normalX = 0, normalY = 0;
+        double[] normal = calculateCollisionNormal(collisionX, collisionY,
+                expandedLeft, expandedRight,
+                expandedTop, expandedBottom);
 
+        this.x = collisionX;
+        this.y = collisionY;
+
+        if (isSolid) {
+            handleSolidCollisionResponse(normal[0], normal[1]);
+        }
+
+        return true;
+    }
+
+    private double calculateEntryTime(double delta, double expandedMin, double expandedMax, double prevPos) {
+        if (delta > 0) {
+            return (expandedMin - prevPos) / delta;
+        } else if (delta < 0) {
+            return (expandedMax - prevPos) / delta;
+        } else {
+            return Double.NEGATIVE_INFINITY;
+        }
+    }
+
+    private double calculateExitTime(double delta, double expandedMin, double expandedMax, double prevPos) {
+        if (delta > 0) {
+            return (expandedMax - prevPos) / delta;
+        } else if (delta < 0) {
+            return (expandedMin - prevPos) / delta;
+        } else {
+            return Double.POSITIVE_INFINITY;
+        }
+    }
+
+    private double[] calculateCollisionNormal(double collisionX, double collisionY,
+                                              double expandedLeft, double expandedRight,
+                                              double expandedTop, double expandedBottom) {
         double overlapLeft = Math.abs(collisionX - expandedLeft);
         double overlapRight = Math.abs(collisionX - expandedRight);
         double overlapTop = Math.abs(collisionY - expandedTop);
         double overlapBottom = Math.abs(collisionY - expandedBottom);
+
         double minOverlap = Math.min(Math.min(overlapLeft, overlapRight),
                 Math.min(overlapTop, overlapBottom));
+
+        double normalX = 0;
+        double normalY = 0;
 
         if (minOverlap == overlapLeft) {
             normalX = -1;
@@ -168,14 +191,7 @@ public class Ball {
             normalY = 1;
         }
 
-        this.x = collisionX;
-        this.y = collisionY;
-
-        if (isSolid) {
-            handleSolidCollisionResponse(normalX, normalY);
-        }
-
-        return true;
+        return new double[]{normalX, normalY};
     }
 
     public void handleSolidCollisionResponse(double normalX, double normalY) {
@@ -194,4 +210,3 @@ public class Ball {
         this.y += this.ySpeed;
     }
 }
-
