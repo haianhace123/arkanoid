@@ -93,28 +93,26 @@ Use the mouse to play the game
  Heart | Increase 1 shield point                       |
 
 ### Scoring System
-Red brick : 100 points
+1. Red brick : 100 points
 
-Blue brick : 80 points
+2. Blue brick : 80 points
 
-Green brick : 70 points
+3. Green brick : 70 points
 
-Yellow brick : 60 points
+4. Yellow brick : 60 points
 
-Orange brick : 90 points
+5. Orange brick : 90 points
 
-Pink brick : 85 points
+6. Pink brick : 85 points
 
-Silver brick : 110 points
+7. Silver brick : 110 points
 
-Black brick : 120 points
+8. Black brick : 120 points
 
-Gray brick : 50 points
+9. Gray brick : 50 points
 
-Boss: 5000 points
-
+10. Boss: 5000 points
 ---
-
 ## Demo
 
 ### Screenshots
