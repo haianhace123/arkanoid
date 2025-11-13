@@ -31,13 +31,13 @@ public class WallFactory {
         return switch (stage) {
             case 1 -> new String[][]{
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
-                    {"pink","cyan","red","empty","yellow","green","blue","empty","orange","pink","cyan"},
+                    {"pink","silver","red","empty","yellow","green","blue","empty","orange","pink","silver"},
                     {"blue","empty","empty","empty","orange","empty","pink","empty","empty","empty","red"},
-                    {"green","empty","empty","empty","cyan","empty","yellow","empty","empty","empty","orange"},
+                    {"green","empty","empty","empty","silver","empty","yellow","empty","empty","empty","orange"},
                     {"yellow","empty","empty","empty","red","empty","green","empty","empty","empty","blue"},
-                    {"orange","empty","empty","empty","pink","blue","cyan","empty","empty","empty","pink"},
-                    {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","cyan"},
-                    {"cyan","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
+                    {"orange","empty","empty","empty","pink","blue","csilver","empty","empty","empty","pink"},
+                    {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","silver"},
+                    {"silver","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
             };
             case 2 -> new String[][]{
                     {"empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty","empty"},
@@ -52,7 +52,7 @@ public class WallFactory {
             case 3 -> new String[][]{
                     {"empty","empty","empty","silver","silver","silver","silver","silver","silver","empty","empty","empty"},
                     {"empty","empty","silver","blue","blue","silver","silver","blue","blue","silver","empty","empty"},
-                    {"empty","silver","blue","cyan","blue","blue","blue","blue","cyan","blue","silver","empty"},
+                    {"empty","silver","blue","silver","blue","blue","blue","blue","silver","blue","silver","empty"},
                     {"silver","blue","blue","blue","silver","silver","silver","silver","blue","blue","blue","silver"},
                     {"gray","silver","silver","silver","silver","silver","silver","silver","silver","silver","silver","gray"},
                     {"empty","empty","green","green","green","green","green","green","green","green","empty","empty"},
@@ -61,11 +61,11 @@ public class WallFactory {
             };
             case 4 -> new String[][]{
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
-                    {"red", "empty", "orange", "empty", "pink", "blue", "yellow", "empty", "green", "cyan", "empty"},
+                    {"red", "empty", "orange", "empty", "pink", "blue", "yellow", "empty", "green", "silver", "empty"},
                     {"pink", "orange", "blue", "empty", "red", "empty", "empty", "empty", "silver", "empty", "empty"},
                     {"yellow", "empty", "green", "empty", "orange", "empty", "empty", "empty", "pink", "empty", "empty"},
-                    {"cyan", "empty", "red", "empty", "yellow", "empty", "empty", "empty", "blue", "empty", "empty"},
-                    {"blue", "empty", "pink", "empty", "green", "cyan", "red", "empty", "orange", "yellow", "empty"},
+                    {"silver", "empty", "red", "empty", "yellow", "empty", "empty", "empty", "blue", "empty", "empty"},
+                    {"blue", "empty", "pink", "empty", "green", "silver", "red", "empty", "orange", "yellow", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"},
                     {"empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"}
             };
