@@ -1679,7 +1679,6 @@ public class HelloController {
         // Paddle chính
         Rect paddleRect = new Rect(paddleX, paddleY, scaledWidth, scaledHeight);
         ball.checkCollisionWithShip(paddleRect);
-        ball.checkSideCollisionWithPaddle(paddleRect);
         ball.checkCollisionWithBoundaries(0.0, 520.0, 0.0, 700.0);
 
         // Nếu có Boss, kiểm tra va chạm với boss

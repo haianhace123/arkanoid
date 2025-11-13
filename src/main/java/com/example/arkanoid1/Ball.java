@@ -45,49 +45,71 @@ public class Ball {
             return;
         }
 
+        // Mở rộng vùng va chạm để bao gồm cả cạnh bên
+        double expandMargin = this.radius * 1.5;
         boolean collided = checkContinuousCollision(
-                shipRect.getX(),
+                shipRect.getX() - expandMargin,
                 shipRect.getY(),
-                shipRect.getWidth(),
+                shipRect.getWidth() + 2 * expandMargin,
                 shipRect.getHeight(),
-                true
+                false  // ⚠️ Tạm thời không xử lý phản xạ ở đây
         );
 
         if (collided) {
-            double hitPosition = (this.x - shipRect.getX()) / shipRect.getWidth();
+            handlePaddleCollision(shipRect);
+        }
+    }
+
+    private void handlePaddleCollision(Rect paddleRect) {
+        double paddleLeft = paddleRect.getX();
+        double paddleRight = paddleRect.getX() + paddleRect.getWidth();
+        double paddleTop = paddleRect.getY();
+        double paddleBottom = paddleRect.getY() + paddleRect.getHeight();
+
+        double ballCenterX = this.x;
+        double ballCenterY = this.y;
+
+        boolean isTopCollision = ballCenterY < paddleTop + paddleRect.getHeight() * 0.3;
+        boolean isLeftSide = ballCenterX < paddleLeft;
+        boolean isRightSide = ballCenterX > paddleRight;
+
+        if ((isLeftSide || isRightSide) && Math.abs(this.xSpeed) > Math.abs(this.ySpeed) * 0.3) {
+            if (isLeftSide && this.xSpeed > 0) {
+                this.xSpeed = -Math.abs(this.xSpeed);
+                this.x = paddleLeft - this.radius - 1;
+                return;
+            }
+            // Va chạm cạnh phải
+            if (isRightSide && this.xSpeed < 0) {
+                this.xSpeed = Math.abs(this.xSpeed);
+                this.x = paddleRight + this.radius + 1;
+                return;
+            }
+        }
+
+        if (isTopCollision) {
+            double hitPosition = (ballCenterX - paddleLeft) / paddleRect.getWidth();
             hitPosition = Math.max(0.05, Math.min(0.95, hitPosition));
 
             double angle = (hitPosition - 0.5) * Math.toRadians(150.0);
             double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
 
             this.xSpeed = currentSpeed * Math.sin(angle);
-            this.ySpeed = -currentSpeed * Math.cos(angle);
+            this.ySpeed = -Math.abs(currentSpeed * Math.cos(angle));
 
-            double offset = this.radius * 0.5;
-            this.x += (this.xSpeed > 0 ? offset : -offset);
-            this.y += (this.ySpeed > 0 ? offset : -offset);
+            this.y = paddleTop - this.radius - 0.5;
+        } else {
+            this.ySpeed = Math.abs(this.ySpeed);
+            this.y = paddleBottom + this.radius + 0.5;
         }
+
+        ensureMinimumAngle();
     }
 
+    @Deprecated
     public boolean checkSideCollisionWithPaddle(Rect paddleRect) {
-        if (this.isRemoved) {
-            return false;
-        }
-
-        double paddleLeft = paddleRect.getX();
-        double paddleRight = paddleRect.getX() + paddleRect.getWidth();
-        double paddleTop = paddleRect.getY();
-        double paddleBottom = paddleRect.getY() + paddleRect.getHeight();
-
-        boolean leftCollision = checkContinuousCollision(
-                paddleLeft - this.radius, paddleTop, this.radius, paddleRect.getHeight(), true
-        );
-
-        boolean rightCollision = checkContinuousCollision(
-                paddleRight, paddleTop, this.radius, paddleRect.getHeight(), true
-        );
-
-        return leftCollision || rightCollision;
+        // Method này giữ lại để tương thích, nhưng không làm gì
+        return false;
     }
 
     public void checkCollisionWithBoundaries(double left, double right, double top, double bottom) {
