@@ -910,7 +910,7 @@ public class HelloController {
             try {
                 javafx.scene.media.MediaPlayer loadSound = new javafx.scene.media.MediaPlayer(gunLoadMedia);
                 loadSound.setVolume(GlobalVolume.SFX * 1.3);
-                loadSound.setOnEndOfMedia(loadSound::dispose); // tự giải phóng khi phát xong
+                loadSound.setOnEndOfMedia(loadSound::dispose);
                 loadSound.play();
             } catch (Exception ex) {
                 System.out.println("Lỗi phát gun-load: " + ex.getMessage());
@@ -1439,8 +1439,8 @@ public class HelloController {
                 double scaledWidth = getScaledPaddleWidth();
                 double gunY = paddleY - 10;
 
-                double leftGunX = paddleX - 4;
-                double rightGunX = paddleX + scaledWidth - 2;
+                double leftGunX = paddleX + 1;
+                double rightGunX = paddleX + scaledWidth - 7;
 
                 bullets.add(new Bullet(leftGunX, gunY));
                 bullets.add(new Bullet(rightGunX, gunY));
