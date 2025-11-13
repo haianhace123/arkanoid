@@ -45,7 +45,7 @@ This is a classic Arkanoid game developed in Java as a final project for Object-
 
 ## Design Patterns Implementation
 
-### 1. Factory Pattern
+### Factory Pattern
 **Used in:** `GenerateWall`
 
 **Purpose:** Ensure only one instance exists throughout the application.
@@ -83,28 +83,35 @@ Use the mouse to play the game
 7. **Complete the level**: Destroy all destructible bricks to advance.
 
 ### Power-ups
-| Name | Effect |
-|------|--------|
- Expand Paddle | Increases paddle width for 8 seconds |
- Shrink Paddle | Decreases paddle width for 8 seconds |
- Fast Ball | Increases ball speed by 20% |
- Slow Ball | Decreases ball speed by 30% |
- Multi Ball | Spawns 2 additional balls |
+| Name | Effect                                        |
+|------|-----------------------------------------------|
+ Expand Paddle | Increases paddle width for 8 seconds          |
+ Shrink Paddle | Decreases paddle width for 8 seconds          |
+ Fast Ball | Increases ball speed by 50%                   |
+ Multi Ball | Spawns 2 additional balls                     |
  Gun | Shoot bullets to destroy bricks for 8 seconds |
- Shield | Increase 1 shield point |
+ Heart | Increase 1 shield point                       |
 
 ### Scoring System
 Red brick : 100 points
-Blue brick : 80 points
-Green brick : 70 points
-Yellow brick : 60 points
-Orange brick : 90 points
-Pink brick : 85 points
-Silver brick : 110 points
-Black brick : 120 points
-Gray brick : 50 points
-Boss: 5000 points
 
+Blue brick : 80 points
+
+Green brick : 70 points
+
+Yellow brick : 60 points
+
+Orange brick : 90 points
+
+Pink brick : 85 points
+
+Silver brick : 110 points
+
+Black brick : 120 points
+
+Gray brick : 50 points
+
+Boss: 5000 points
 
 ---
 
