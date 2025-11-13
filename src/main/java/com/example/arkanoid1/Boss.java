@@ -3,6 +3,7 @@ package com.example.arkanoid1;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import javafx.scene.effect.ColorAdjust;
 import java.util.Objects;
 
 public class Boss {
@@ -16,8 +17,15 @@ public class Boss {
     public int explosionFrame = 0;
     public int hp;
     public long lastHitTime = 0;
-    public static final long HIT_COOLDOWN_MS = 150;
+    
+    public static final long HIT_COOLDOWN_MS = 50;
+
     public final int scoreValue = 5000;
+
+    private ColorAdjust flashEffect;
+    private boolean isFlashing = false;
+    private long flashStartTime = 0;
+    private static final long FLASH_DURATION = 100;
 
     public Boss(double x, double y, double width, double height, int hp, String gifPath) {
         this.x = x;
@@ -25,6 +33,10 @@ public class Boss {
         this.width = width;
         this.height = height;
         this.hp = hp;
+
+        flashEffect = new ColorAdjust();
+        flashEffect.setBrightness(0.5);
+
         loadGif(gifPath);
 
         if (bossView != null) {
@@ -56,12 +68,34 @@ public class Boss {
         hp -= dmg;
         lastHitTime = now;
 
+        triggerFlash();
+
         if (hp <= 0) {
             hp = 0;
             isRemoved = true;
 
-            if (bossView.getParent() != null) {
+            if (bossView != null && bossView.getParent() != null) {
                 ((Pane) bossView.getParent()).getChildren().remove(bossView);
+            }
+        }
+    }
+
+    private void triggerFlash() {
+        if (bossView != null) {
+            isFlashing = true;
+            flashStartTime = System.currentTimeMillis();
+            bossView.setEffect(flashEffect);
+        }
+    }
+
+    public void updateFlash() {
+        if (isFlashing) {
+            long now = System.currentTimeMillis();
+            if (now - flashStartTime > FLASH_DURATION) {
+                isFlashing = false;
+                if (bossView != null) {
+                    bossView.setEffect(null);
+                }
             }
         }
     }

@@ -120,6 +120,7 @@ public class Wall {
             case "silver" -> Color.SILVER;
             case "black" -> Color.BLACK;
             case "gray" -> Color.GRAY;
+            case "white" -> Color.WHITE;
             default -> Color.GRAY;
         };
     }
