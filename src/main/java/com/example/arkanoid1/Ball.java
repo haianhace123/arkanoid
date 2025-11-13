@@ -194,13 +194,46 @@ public class Ball {
         return new double[]{normalX, normalY};
     }
 
+    private static final double MIN_ANGLE = Math.toRadians(15);
+
     public void handleSolidCollisionResponse(double normalX, double normalY) {
         double dotProduct = this.xSpeed * normalX + this.ySpeed * normalY;
 
         this.xSpeed = this.xSpeed - 2 * dotProduct * normalX;
         this.ySpeed = this.ySpeed - 2 * dotProduct * normalY;
+        ensureMinimumAngle();
+
         this.x += normalX * 0.1;
         this.y += normalY * 0.1;
+    }
+
+    private void ensureMinimumAngle() {
+        double currentSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+        double currentAngle = Math.atan2(Math.abs(this.ySpeed), Math.abs(this.xSpeed));
+
+        if (currentAngle < MIN_ANGLE) {
+            double newAngle = MIN_ANGLE;
+
+            if (this.xSpeed >= 0) {
+                this.xSpeed = currentSpeed * Math.cos(newAngle);
+            } else {
+                this.xSpeed = -currentSpeed * Math.cos(newAngle);
+            }
+
+            if (this.ySpeed >= 0) {
+                this.ySpeed = currentSpeed * Math.sin(newAngle);
+            } else {
+                this.ySpeed = -currentSpeed * Math.sin(newAngle);
+            }
+        }
+
+        // Đảm bảo tốc độ không bị thay đổi
+        double actualSpeed = Math.sqrt(this.xSpeed * this.xSpeed + this.ySpeed * this.ySpeed);
+        if (actualSpeed > 0) {
+            double speedFactor = currentSpeed / actualSpeed;
+            this.xSpeed *= speedFactor;
+            this.ySpeed *= speedFactor;
+        }
     }
 
     public void update() {
