@@ -35,7 +35,7 @@ public class WallFactory {
                     {"blue","empty","empty","empty","orange","empty","pink","empty","empty","empty","red"},
                     {"green","empty","empty","empty","silver","empty","yellow","empty","empty","empty","orange"},
                     {"yellow","empty","empty","empty","red","empty","green","empty","empty","empty","blue"},
-                    {"orange","empty","empty","empty","pink","blue","csilver","empty","empty","empty","pink"},
+                    {"orange","empty","empty","empty","pink","blue","silver","empty","empty","empty","pink"},
                     {"red","empty","empty","empty","green","empty","orange","yellow","empty","empty","silver"},
                     {"silver","pink","yellow","empty","blue","empty","empty","red","green","empty","orange"}
             };
